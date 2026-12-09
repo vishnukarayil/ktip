@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify a certificate | Krishna's Tutorials in Pathology</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head><body>
+<main style="max-width:640px">
+  <h1>Verify a certificate</h1>
+  <p>Enter the certificate number printed at the bottom of the certificate.</p>
+  <form id="f" class="card"><label>Certificate number</label><input id="cid" placeholder="KTP-STP2026-001" required>
+    <div class="row" style="margin-top:12px"><button>Verify</button></div></form>
+  <div id="res"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+renderHeader();
+async function check(id) {
+  const { data, error } = await sb.rpc("verify_certificate", { p_cert_id: id });
+  const box = $("#res");
+  if (error) return box.innerHTML = `<p class="err">${esc(error.message)}</p>`;
+  if (!data.length) return box.innerHTML = `<div class="card"><span class="pill bad">Not found</span><p>No certificate matches that number. Check it and try again.</p></div>`;
+  const c = data[0];
+  box.innerHTML = c.valid
+    ? `<div class="card"><span class="pill ok">Valid</span><h2>${esc(c.holder)}</h2><p>${c.kind === "eqa_report" ? "EQA report" : "Certificate of participation"}<br>${esc(c.session_title)}<br>Issued on ${fmtDate(c.issued_on)}</p></div>`
+    : `<div class="card"><span class="pill bad">Revoked</span><p>This certificate has been withdrawn. Please contact ${esc(K.SUPPORT_EMAIL)}.</p></div>`;
+}
+$("#f").onsubmit = e => { e.preventDefault(); check($("#cid").value); };
+const pre = new URLSearchParams(location.search).get("id"); if (pre) { $("#cid").value = pre; check(pre); }
+</script>
+</body></html>

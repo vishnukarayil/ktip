@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unsubscribe | Krishna's Tutorials in Pathology</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head><body>
+<main style="max-width:560px">
+  <h1>Unsubscribe</h1>
+  <div class="card" id="box"><p>Confirm that you no longer wish to receive promotional emails about new sessions. Emails about your own registration, slides and certificates will still reach you.</p>
+    <button id="go">Unsubscribe me</button></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+renderHeader();
+const tok = new URLSearchParams(location.search).get("t");
+if (!tok) $("#box").innerHTML = "<p>This link is missing its token. Use the unsubscribe link from the email.</p>";
+$("#go")?.addEventListener("click", async () => {
+  const { data, error } = await sb.rpc("unsubscribe", { p_token: tok });
+  $("#box").innerHTML = error || !data ? `<p class="err">We could not process this link. Write to ${esc(K.SUPPORT_EMAIL)} and we will remove you.</p>` : "<p><b>You have been unsubscribed.</b> You will not receive further promotional emails.</p>";
+});
+</script>
+</body></html>

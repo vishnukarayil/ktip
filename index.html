@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krishna's Tutorials in Pathology</title>
+<meta name="description" content="Digital slide EQA and CME sessions in pathology with Dr Krishna Govindan.">
+<link rel="stylesheet" href="assets/css/style.css">
+</head><body>
+<main>
+  <h1>Krishna's Tutorials in Pathology</h1>
+  <p>Blind slide spotting sessions with a live discussion, led by Dr Krishna Govindan, Professor of Pathology and former Head of the Department at Government Medical College, Thiruvananthapuram. Every session works as an external quality assessment exercise, with your own diagnoses assessed and returned to you in a personal report.</p>
+  <div id="sessions"><p class="muted">Loading sessions...</p></div>
+  <div class="card">
+    <h2>How it works</h2>
+    <ol>
+      <li>Create an account and register for the session.</li>
+      <li>Pay the fee offline using the instructions on your dashboard. Payment status is updated every three days.</li>
+      <li>When the digital slides are released you receive an email, and the slide link appears on your dashboard.</li>
+      <li>Type your description and diagnosis for each case before the deadline and submit.</li>
+      <li>Attend the live discussion. Afterwards your assessment, participation certificate and EQA report are available on your dashboard.</li>
+    </ol>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+(async () => {
+  await renderHeader();
+  const { data, error } = await sb.from("public_sessions").select("*").in("status", ["open", "closed"]).order("live_at", { ascending: false });
+  const box = $("#sessions");
+  if (error) { box.innerHTML = `<p class="err">Sessions could not be loaded.</p>`; return; }
+  if (!data.length) { box.innerHTML = `<div class="card"><p>No session is open for registration right now. Sign in to see your past sessions, or check back soon.</p></div>`; return; }
+  box.innerHTML = data.map(s => {
+    const open = s.status === "open" && (!s.registration_closes || new Date(s.registration_closes) > new Date());
+    const early = s.early_bird_until && new Date(s.early_bird_until) > new Date() && s.early_bird_pct > 0;
+    return `<div class="card">
+      <h2>${esc(s.title)} ${open ? '<span class="pill ok">Registration open</span>' : '<span class="pill">Closed</span>'}</h2>
+      ${s.subtitle ? `<p><b>${esc(s.subtitle)}</b></p>` : ""}
+      <p>${esc(s.description || "")}</p>
+      <ul>
+        <li>${s.case_count} ${esc(s.case_type)} cases as digital slides</li>
+        ${s.live_at ? `<li>Live discussion: ${fmt(s.live_at)}</li>` : ""}
+        <li>Fee: ${inr(s.fee_consultant)} for consultants, ${inr(s.fee_pg)} for postgraduate trainees</li>
+        ${early ? `<li>Early bird ${s.early_bird_pct}% off until ${fmt(s.early_bird_until)}</li>` : ""}
+        ${s.registration_closes ? `<li>Registration closes: ${fmt(s.registration_closes)}</li>` : ""}
+        ${s.cpd_points ? `<li>CPD points: ${s.cpd_points}</li>` : ""}
+      </ul>
+      ${open ? `<a class="btn" href="login.html?next=dashboard.html&session=${s.id}">Register now</a>` : ""}
+    </div>`;
+  }).join("");
+})();
+</script>
+</body></html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin | Krishna's Tutorials in Pathology</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head><body>
+<main>
+  <h1>Admin</h1>
+  <div class="row noprint"><label style="margin:0">Session</label><select id="sessionSel" style="max-width:360px"></select>
+    <button class="small alt" id="newSession">New session</button><button class="small alt" id="cloneSession">Clone settings to a new session</button></div>
+  <div class="tabs noprint" id="tabs"></div>
+  <div id="view"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/admin.js"></script>
+<script src="../assets/js/admin_money.js"></script>
+<script src="../assets/js/admin_promo.js"></script>
+<script>adminStart();</script>
+</body></html>

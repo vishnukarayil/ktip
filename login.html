@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in | Krishna's Tutorials in Pathology</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head><body>
+<main style="max-width:640px">
+  <h1>Sign in or create an account</h1>
+  <div class="tabs noprint"><button id="tIn" class="on">Sign in</button><button id="tUp">Create account</button></div>
+
+  <form id="fIn" class="card">
+    <label>Email</label><input type="email" id="inEmail" required autocomplete="email">
+    <label>Password</label><input type="password" id="inPass" required autocomplete="current-password">
+    <div class="row" style="margin-top:14px"><button>Sign in</button><button type="button" class="alt" id="magic">Email me a sign in link</button><a href="#" id="forgot">Forgot password</a></div>
+    <p class="err" id="inErr"></p>
+  </form>
+
+  <form id="fUp" class="card" hidden>
+    <label>Full name</label><input id="fullName" required autocomplete="name">
+    <div class="two">
+      <div><label>Name for certificate (without Dr.)</label><input id="certName" required></div>
+      <div><label>Greeting in emails</label><select id="salut"><option>Madam</option><option>Sir</option><option value="">No title</option></select></div>
+    </div>
+    <div class="two">
+      <div><label>Email</label><input type="email" id="upEmail" required autocomplete="email"></div>
+      <div><label>Mobile number</label><input id="phone" required autocomplete="tel"></div>
+    </div>
+    <label>Password (at least 8 characters)</label><input type="password" id="upPass" minlength="8" required autocomplete="new-password">
+    <div class="two">
+      <div><label>Institution or city</label><input id="inst" required></div>
+      <div><label>Category</label><select id="cat"><option>Consultant</option><option>PG</option><option>Other</option></select></div>
+    </div>
+    <div class="two">
+      <div><label>Designation</label><input id="desig"></div>
+      <div><label>Medical registration number (optional)</label><input id="regno"></div>
+    </div>
+    <label>Postal address for hard copy certificate</label><textarea id="addr" required></textarea>
+    <div class="two">
+      <div><label>PIN code</label><input id="pin" inputmode="numeric" required></div>
+      <div><label>How did you hear about us</label>
+        <select id="ref"><option value="">Select</option><option>Peer message</option><option>Group message</option><option>Email</option><option>Social media</option><option>Other</option></select></div>
+    </div>
+    <label class="check"><input type="checkbox" id="c1" required> <span>I have read the <a href="privacy.html" target="_blank">privacy notice</a> and agree to my details being used to run this programme, issue certificates and contact me about my registration.</span></label>
+    <label class="check"><input type="checkbox" id="c2"> <span>I would like to receive emails about future sessions. I can unsubscribe at any time.</span></label>
+    <div class="row" style="margin-top:14px"><button>Create account</button></div>
+    <p class="err" id="upErr"></p>
+  </form>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+const qs = new URLSearchParams(location.search);
+const next = (qs.get("next") || "dashboard.html").replace(/[^a-zA-Z0-9_.\-\/]/g, "");
+const dest = next + (qs.get("session") ? "?session=" + encodeURIComponent(qs.get("session")) : "");
+const show = up => { $("#fIn").hidden = up; $("#fUp").hidden = !up; $("#tIn").className = up ? "" : "on"; $("#tUp").className = up ? "on" : ""; };
+$("#tIn").onclick = () => show(false); $("#tUp").onclick = () => show(true);
+
+(async () => { await renderHeader(); if (await getUser()) location.href = dest; })();
+
+$("#fIn").onsubmit = async e => {
+  e.preventDefault(); $("#inErr").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email: $("#inEmail").value.trim(), password: $("#inPass").value });
+  if (error) $("#inErr").textContent = error.message; else location.href = dest;
+};
+$("#magic").onclick = async () => {
+  const email = $("#inEmail").value.trim(); if (!email) return $("#inErr").textContent = "Enter your email first.";
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname.replace("login.html", "") + dest } });
+  $("#inErr").textContent = error ? error.message : "A sign in link has been sent to your email.";
+};
+$("#forgot").onclick = async e => {
+  e.preventDefault();
+  const email = $("#inEmail").value.trim(); if (!email) return $("#inErr").textContent = "Enter your email first.";
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname.replace("login.html", "") + "dashboard.html" });
+  $("#inErr").textContent = error ? error.message : "A password reset link has been sent to your email.";
+};
+$("#fUp").onsubmit = async e => {
+  e.preventDefault(); $("#upErr").textContent = "";
+  const meta = {
+    full_name: $("#fullName").value.trim(), certificate_name: $("#certName").value.trim().replace(/^dr\.?\s*/i, ""),
+    salutation: $("#salut").value, phone: $("#phone").value.trim(), institution: $("#inst").value.trim(),
+    category: $("#cat").value, designation: $("#desig").value.trim(), reg_number: $("#regno").value.trim(),
+    address: $("#addr").value.trim(), pin: $("#pin").value.trim(), referral_source: $("#ref").value,
+    privacy_consent: $("#c1").checked, marketing_consent: $("#c2").checked
+  };
+  const { data, error } = await sb.auth.signUp({
+    email: $("#upEmail").value.trim(), password: $("#upPass").value,
+    options: { data: meta, emailRedirectTo: location.origin + location.pathname.replace("login.html", "") + dest }
+  });
+  if (error) return $("#upErr").textContent = error.message;
+  if (data.session) location.href = dest;
+  else $("#upErr").textContent = "Almost done. Open the confirmation email we just sent and click the link to finish.";
+};
+</script>
+</body></html>

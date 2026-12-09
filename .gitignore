@@ -1,0 +1,6 @@
+out/
+*.pdf
+.env
+*.key
+node_modules/
+tools/certificates/assets/fonts/*.ttf
