@@ -448,8 +448,9 @@ drop policy if exists answers_update on answers;
 create policy answers_update on answers for update using (answers_open(registration_id)) with check (answers_open(registration_id));
 
 drop policy if exists scores_read on scores;
+-- uses public_sessions (definer view) because delegates cannot read the sessions table directly
 create policy scores_read on scores for select using (
-  exists (select 1 from registrations r join sessions s on s.id = r.session_id
+  exists (select 1 from registrations r join public_sessions s on s.id = r.session_id
           where r.id = scores.registration_id and r.user_id = auth.uid() and s.results_released));
 
 drop policy if exists tickets_own on tickets;
