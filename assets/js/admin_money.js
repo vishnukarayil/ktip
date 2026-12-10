@@ -140,13 +140,17 @@ TABS.certificates = async el => {
   const get = (r, k) => r.certificates.find(c => c.kind === k);
   const nPart = regs.filter(r => get(r, "participation")).length, nEqa = regs.filter(r => get(r, "eqa_report")).length;
   el.innerHTML = `<div class="hint"><b>Rule in force:</b> every paid delegate gets a participation certificate. Delegates who submitted answers and have scores also get an EQA report.
-    <br>Certificates are generated on your computer with the tool in <code>tools/certificates</code> (it keeps your vintage design, signatures and fonts), then uploaded to private storage. They appear on each delegate's dashboard automatically. See README for the two commands.</div>
+    <br>Click <b>Generate certificates</b>: the PDFs are created here in your browser and saved to private storage, and appear on each delegate's dashboard straight away. Then use <b>Email delegates</b> to tell them. Use <b>Preview</b> first to check the design without saving anything.</div>
+    <div class="row noprint" style="margin-top:12px"><button id="genC">Generate certificates</button><button class="alt" id="genF">Regenerate all (same IDs)</button><button class="alt" id="pvC">Preview certificate</button><button class="alt" id="pvE">Preview EQA report</button><span class="muted" id="genStatus"></span></div>
     <div class="grid c4" style="margin:12px 0"><div class="kpi"><b>${regs.length}</b><span>Eligible for participation certificate</span></div><div class="kpi"><b>${nPart}</b><span>Participation certificates issued</span></div><div class="kpi"><b>${regs.filter(r => r.eqa_participant && scored.has(r.id)).length}</b><span>Eligible for EQA report</span></div><div class="kpi"><b>${nEqa}</b><span>EQA reports issued</span></div></div>
     <div class="row noprint"><button id="mailC">Email delegates whose certificates are ready</button><button class="alt" id="expE">Export eligible list CSV</button><button class="alt" id="expA">Export address list CSV</button></div>
     <div class="tablewrap" style="margin-top:12px"><table><tr><th>Name on certificate</th><th>Email</th><th>Participation</th><th>EQA report</th><th>Emailed</th><th></th></tr>
     ${regs.map(r => { const p = get(r, "participation"), e = get(r, "eqa_report"); return `<tr><td>${esc(r.profiles.certificate_name || r.profiles.full_name)}</td><td>${esc(r.profiles.email)}</td>
       <td>${p ? `${esc(p.cert_id)} ${p.revoked ? '<span class="pill bad">revoked</span>' : ""}` : '<span class="muted">pending</span>'}</td><td>${e ? esc(e.cert_id) : r.eqa_participant && scored.has(r.id) ? '<span class="muted">pending</span>' : '<span class="muted">n/a</span>'}</td>
       <td>${p?.emailed_at ? fmtDate(p.emailed_at) : ""}</td><td>${[p, e].filter(Boolean).map(c => `<button class="small alt" data-rev="${c.id}:${!c.revoked}">${c.revoked ? "Restore" : "Revoke"} ${c.kind === "eqa_report" ? "report" : "cert"}</button>`).join(" ")}</td></tr>`; }).join("")}</table></div>`;
+  $("#genC").onclick = () => generateCertificates(el, false);
+  $("#genF").onclick = () => { if (confirm("Recreate every certificate and report with the same IDs? Use this after fixing a name, a score or the design.")) generateCertificates(el, true); };
+  $("#pvC").onclick = () => previewCertificate("participation"); $("#pvE").onclick = () => previewCertificate("eqa");
   $("#mailC").onclick = async () => {
     const ids = regs.filter(r => get(r, "participation") && !get(r, "participation").emailed_at).map(r => r.id);
     if (!ids.length) return toast("No new certificates to announce");

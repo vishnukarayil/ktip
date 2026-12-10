@@ -32,13 +32,7 @@ Run `supabase/schema.sql`, then `supabase/cron.sql` (replace the project ref) in
 5. Slides release: automatic hourly job emails paid delegates. Send the "Slides are out" flyer to unregistered contacts.
 6. "Last day to register": Promotions tab suggests it when registration closes within 36 hours.
 7. After the deadline: Assessment tab, review suggested scores per delegate, save. Add comments. Release results with the toggle in Session tab.
-8. Certificates, on your computer:
-   ```
-   cd tools/certificates && pip install -r requirements.txt
-   export SUPABASE_URL=... SUPABASE_SERVICE_KEY=...     # service key stays on your computer
-   python generate.py --session STP2026 --eqa
-   ```
-   Every paid delegate gets a participation certificate. Delegates who submitted answers get the EQA report too. Run `--dry-run` first to inspect `tools/certificates/out`. Then Certificates tab, "Email delegates whose certificates are ready". IDs are verifiable at `/verify.html`.
+8. Certificates: Certificates tab, **Preview** to check the design, then **Generate certificates**. Every paid delegate gets a participation certificate, and delegates who submitted answers also get the EQA report. They appear on the delegate's dashboard at once. Then **Email delegates whose certificates are ready**. IDs are verifiable at `/verify.html`. Optional design files: put Cinzel and EB Garamond `.ttf` files in `assets/certificates/fonts` (names in `assets/js/admin_certs.js`) and transparent `mentor.png` and `organizer.png` signatures in `assets/certificates/signatures`.
 9. Finance tab: log expenses with receipts through the session, open the financial statement (60 and 40 split, printable to PDF).
 10. Archive the session (status archived) and import this session's delegates into contacts as alumni (they are added automatically at registration, mark alumni in Mailing list).
 
@@ -71,8 +65,8 @@ The free Supabase plan has no automatic backups and pauses a project after a wee
 ```
 index.html login.html dashboard.html verify.html unsubscribe.html privacy.html
 admin/index.html            admin console
-assets/js/                  config, common, dashboard, admin, admin_money, admin_promo
+assets/js/                  config, common, dashboard, admin, admin_money, admin_certs, admin_promo
 supabase/schema.sql         tables, security, functions (safe to rerun)
 supabase/functions/         send-email, scheduled, delete-account, _shared (mail and wording)
-tools/certificates/         certificate and EQA report generator
+assets/certificates/        optional fonts and signatures for the certificates
 ```
