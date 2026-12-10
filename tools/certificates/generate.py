@@ -131,7 +131,10 @@ def main():
     nums = [int(m.group(1)) for x in allc if (m := re.search(r"-(\d+)$", x["cert_id"]))]; nxt = max(nums, default=0) + 1
     cases = get("session_cases", session_id=f"eq.{s['id']}", order="slide_no", select="slide_no")
     keys = {k["slide_no"]: k for k in get("case_keys", session_id=f"eq.{s['id']}", select="*")} if cases else {}
-    all_scores = get("scores", registration_id=f"in.({','.join(r['id'] for r in get('registrations', session_id=f'eq.{s['id']}', select='id'))})", select="*") if a.eqa else []
+    sid = s["id"]
+    all_regs = get("registrations", session_id=f"eq.{sid}", select="id")
+    ids_csv = ",".join(r["id"] for r in all_regs)
+    all_scores = get("scores", registration_id=f"in.({ids_csv})", select="*") if (a.eqa and all_regs) else []
     totals = {}
     for x in all_scores: totals.setdefault(x["registration_id"], [0, 0]); totals[x["registration_id"]][0] += float(x["score"]); totals[x["registration_id"]][1] += float(x["max_score"])
     pct = {k: 100 * v[0] / (v[1] or 1) for k, v in totals.items()}
