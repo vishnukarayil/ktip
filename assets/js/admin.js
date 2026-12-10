@@ -173,10 +173,16 @@ TABS.delegates = async el => {
     $("#dt").innerHTML = `<tr><th><input type="checkbox" id="all"></th><th>Name</th><th>Institution</th><th>Cat</th><th>Type</th><th>Status</th><th>Payment</th><th>Due</th><th>Paid</th><th>Their reference</th><th>Our reference</th><th>Registered</th><th></th></tr>` +
       rows.map(r => `<tr><td><input type="checkbox" class="sel" value="${r.id}"></td><td><b>${esc(r.profiles.full_name)}</b><br><span class="muted">${esc(r.profiles.email)}<br>${esc(r.profiles.phone)}</span></td><td>${esc(r.profiles.institution)}</td><td>${esc(r.profiles.category)}</td><td>${esc(r.reg_type)}</td><td>${esc(r.status)}</td><td>${payPill(r.payment_status)}</td>
       <td>${inr(r.amount_due)}<br><span class="muted">${esc(r.discount_label)}</span></td><td>${r.paid_amount ? inr(r.paid_amount) : ""}<br><span class="muted">${fmtDate(r.paid_at)}</span></td><td>${esc(r.delegate_payment_ref)}</td><td>${esc(r.payment_ref)}</td><td>${fmtDate(r.created_at)}</td>
-      <td><button class="small alt" data-edit="${r.id}">Edit</button> <button class="small alt" data-note="${r.profiles.id}">Note</button></td></tr>`).join("");
+      <td><button class="small alt" data-edit="${r.id}">Edit</button> <button class="small alt" data-note="${r.profiles.id}">Note</button> <button class="small danger" data-rm="${r.profiles.id}">Delete</button></td></tr>`).join("");
     $("#all").onchange = e => { $$(".sel").forEach(c => c.checked = e.target.checked); cnt(); };
     $$(".sel").forEach(c => c.onchange = cnt);
     $$("[data-edit]").forEach(b => b.onclick = () => editReg(b.dataset.edit, el));
+    $$("[data-rm]").forEach(b => b.onclick = async () => {
+      if (!confirm("Delete this delegate's account and personal data? If they have paid, they are anonymised and the payment record stays. This cannot be undone.")) return;
+      const { data, error } = await sb.functions.invoke("delete-account", { body: { user_id: b.dataset.rm } });
+      if (error || data?.error) return fail(error || new Error(data.error));
+      toast(data.mode === "deleted" ? "Delegate deleted" : "Delegate anonymised, payment record kept"); TABS.delegates(el);
+    });
     $$("[data-note]").forEach(b => b.onclick = async () => { const p = DEL.find(r => r.profiles.id === b.dataset.note).profiles; const n = prompt("Private note about " + p.full_name, p.admin_notes || ""); if (n === null) return; const { error } = await sb.from("profiles").update({ admin_notes: n }).eq("id", p.id); error ? fail(error) : (p.admin_notes = n, toast("Note saved")); });
   };
   const cnt = () => $("#selc").textContent = $$(".sel:checked").length + " selected";

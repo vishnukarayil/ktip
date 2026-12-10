@@ -47,10 +47,16 @@ function renderProfile() {
       <div><label>Registration number (optional)</label><input name="reg_number" value="${esc(p.reg_number)}"></div></div>
       <label class="check"><input type="checkbox" name="privacy" ${p.privacy_consent_at ? "checked" : ""} required> <span>I accept the <a href="privacy.html" target="_blank">privacy notice</a>.</span></label>
       <label class="check"><input type="checkbox" name="marketing" ${p.marketing_consent ? "checked" : ""}> <span>Email me about future sessions.</span></label>
-      <div class="row" style="margin-top:10px"><button>Save</button></div>
+      <div class="row" style="margin-top:10px"><button>Save</button><button type="button" class="alt danger" id="delMe" style="margin-left:auto">Delete my account</button></div>
     </form></div>`;
   if (missing) $("#pf").hidden = false;
   $("#editP").onclick = () => $("#pf").hidden = !$("#pf").hidden;
+  $("#delMe").onclick = async () => {
+    if (prompt("This permanently deletes your account and personal details. Registrations you have paid for are kept only as an anonymous payment record. Type DELETE to confirm.") !== "DELETE") return;
+    const { data, error } = await sb.functions.invoke("delete-account", { body: {} });
+    if (error || data?.error) return fail(error || new Error(data.error));
+    await sb.auth.signOut(); location.href = "index.html";
+  };
   $("#pf").onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target);

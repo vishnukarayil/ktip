@@ -56,7 +56,7 @@ Mailing list tab, choose audience, download Excel. Columns: email, firstname (fi
 * Delegates cannot mark themselves paid or change their amount. Prices are computed on the server.
 * Answers lock on submit. The answer key lives in an admin only table.
 * Every change to payments, scores and certificates is written to an audit log.
-* Unsubscribe links work without login. Delegates can edit their profile; ask for export or deletion at the support address (DPDP Act 2023).
+* Unsubscribe links work without login. Delegates can edit their profile and delete their own account from the dashboard. Admins can delete any delegate (Delegates tab). Without payment history everything is erased; with payment history the person is anonymised and the payment record stays for your accounts, and the email address becomes free for a fresh signup. Admin accounts cannot be deleted this way. Deploy with `supabase functions deploy delete-account` (it was already deployed to the current project).
 
 ## Backups
 
@@ -69,6 +69,6 @@ index.html login.html dashboard.html verify.html unsubscribe.html privacy.html
 admin/index.html            admin console
 assets/js/                  config, common, dashboard, admin, admin_money, admin_promo
 supabase/schema.sql         tables, security, functions (safe to rerun)
-supabase/functions/         send-email, scheduled, _shared (mail and wording)
+supabase/functions/         send-email, scheduled, delete-account, _shared (mail and wording)
 tools/certificates/         certificate and EQA report generator
 ```
