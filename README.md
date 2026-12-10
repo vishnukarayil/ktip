@@ -56,7 +56,7 @@ Mailing list tab, choose audience, download Excel. Columns: email, firstname (fi
 * Delegates cannot mark themselves paid or change their amount. Prices are computed on the server.
 * Answers lock on submit. The answer key lives in an admin only table.
 * Every change to payments, scores and certificates is written to an audit log.
-* Unsubscribe links work without login. Delegates can edit their profile and delete their own account from the dashboard. Admins can delete any delegate (Delegates tab). Without payment history everything is erased; with payment history the person is anonymised and the payment record stays for your accounts, and the email address becomes free for a fresh signup. Admin accounts cannot be deleted this way. Deploy with `supabase functions deploy delete-account` (it was already deployed to the current project).
+* Unsubscribe links work without login. Delegates can edit their profile and delete their own account from the dashboard. Admins can delete any delegate (Delegates tab). Without payment history everything is erased; with payment history the person stays in your list as their name followed by (deleted), all other details are removed, the payment record stays for your accounts, and the email address becomes free for a fresh signup. Cancelled registrations can be undone with Restore (or Restore cancelled in bulk) in the Delegates tab. Admin accounts cannot be deleted this way. Deploy with `supabase functions deploy delete-account` (it was already deployed to the current project).
 
 ## Backups
 

@@ -52,7 +52,7 @@ function renderProfile() {
   if (missing) $("#pf").hidden = false;
   $("#editP").onclick = () => $("#pf").hidden = !$("#pf").hidden;
   $("#delMe").onclick = async () => {
-    if (prompt("This permanently deletes your account and personal details. Registrations you have paid for are kept only as an anonymous payment record. Type DELETE to confirm.") !== "DELETE") return;
+    if (prompt("This permanently deletes your account and personal details. If you have paid for a session, your name stays in the organiser's payment records, with all other details removed. Type DELETE to confirm.") !== "DELETE") return;
     const { data, error } = await sb.functions.invoke("delete-account", { body: {} });
     if (error || data?.error) return fail(error || new Error(data.error));
     await sb.auth.signOut(); location.href = "index.html";

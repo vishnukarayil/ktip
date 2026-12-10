@@ -162,7 +162,7 @@ TABS.delegates = async el => {
     <div class="row" style="margin-top:8px"><b>Selected:</b>
       <button class="small" data-bulk="paid">Mark paid</button><button class="small alt" data-bulk="waived">Waive fee</button>
       <button class="small alt" data-bulk="pending">Back to pending</button><button class="small danger" data-bulk="refunded">Refund</button>
-      <button class="small alt" data-bulk="cancel">Cancel registration</button><button class="small alt" data-bulk="promote">Promote from waitlist</button>
+      <button class="small alt" data-bulk="cancel">Cancel registration</button><button class="small alt" data-bulk="promote">Promote from waitlist</button><button class="small" data-bulk="restore">Restore cancelled</button>
       <span class="muted" id="selc"></span></div></div>
     <div class="card noprint"><b>Reconcile payments in bulk.</b> <span class="muted">Paste bank or UPI statement lines as <code>reference,amount</code> (one per line) or upload a CSV with those two columns. Delegates whose entered reference matches are marked paid after you confirm.</span>
       <textarea id="recon" placeholder="UTR123456789,1499"></textarea><div class="row"><input type="file" id="reconF" accept=".csv" style="width:auto"><button class="small" id="reconGo">Match</button></div><div id="reconOut"></div></div>
@@ -173,15 +173,16 @@ TABS.delegates = async el => {
     $("#dt").innerHTML = `<tr><th><input type="checkbox" id="all"></th><th>Name</th><th>Institution</th><th>Cat</th><th>Type</th><th>Status</th><th>Payment</th><th>Due</th><th>Paid</th><th>Their reference</th><th>Our reference</th><th>Registered</th><th></th></tr>` +
       rows.map(r => `<tr><td><input type="checkbox" class="sel" value="${r.id}"></td><td><b>${esc(r.profiles.full_name)}</b><br><span class="muted">${esc(r.profiles.email)}<br>${esc(r.profiles.phone)}</span></td><td>${esc(r.profiles.institution)}</td><td>${esc(r.profiles.category)}</td><td>${esc(r.reg_type)}</td><td>${esc(r.status)}</td><td>${payPill(r.payment_status)}</td>
       <td>${inr(r.amount_due)}<br><span class="muted">${esc(r.discount_label)}</span></td><td>${r.paid_amount ? inr(r.paid_amount) : ""}<br><span class="muted">${fmtDate(r.paid_at)}</span></td><td>${esc(r.delegate_payment_ref)}</td><td>${esc(r.payment_ref)}</td><td>${fmtDate(r.created_at)}</td>
-      <td><button class="small alt" data-edit="${r.id}">Edit</button> <button class="small alt" data-note="${r.profiles.id}">Note</button> <button class="small danger" data-rm="${r.profiles.id}">Delete</button></td></tr>`).join("");
+      <td><button class="small alt" data-edit="${r.id}">Edit</button> <button class="small alt" data-note="${r.profiles.id}">Note</button> ${r.status === "cancelled" ? `<button class="small" data-restore="${r.id}">Restore</button> ` : ""}<button class="small danger" data-rm="${r.profiles.id}">Delete</button></td></tr>`).join("");
     $("#all").onchange = e => { $$(".sel").forEach(c => c.checked = e.target.checked); cnt(); };
     $$(".sel").forEach(c => c.onchange = cnt);
     $$("[data-edit]").forEach(b => b.onclick = () => editReg(b.dataset.edit, el));
+    $$("[data-restore]").forEach(b => b.onclick = () => bulkAction("restore", [b.dataset.restore], el));
     $$("[data-rm]").forEach(b => b.onclick = async () => {
-      if (!confirm("Delete this delegate's account and personal data? If they have paid, they are anonymised and the payment record stays. This cannot be undone.")) return;
+      if (!confirm("Delete this delegate's account and personal data? If they have paid, their name stays in the list as (deleted) for your payment records, with all other details removed. This cannot be undone.")) return;
       const { data, error } = await sb.functions.invoke("delete-account", { body: { user_id: b.dataset.rm } });
       if (error || data?.error) return fail(error || new Error(data.error));
-      toast(data.mode === "deleted" ? "Delegate deleted" : "Delegate anonymised, payment record kept"); TABS.delegates(el);
+      toast(data.mode === "deleted" ? "Delegate deleted" : "Delegate deleted, kept in the list as (deleted) for your payment records"); TABS.delegates(el);
     });
     $$("[data-note]").forEach(b => b.onclick = async () => { const p = DEL.find(r => r.profiles.id === b.dataset.note).profiles; const n = prompt("Private note about " + p.full_name, p.admin_notes || ""); if (n === null) return; const { error } = await sb.from("profiles").update({ admin_notes: n }).eq("id", p.id); error ? fail(error) : (p.admin_notes = n, toast("Note saved")); });
   };
@@ -222,6 +223,11 @@ async function bulkAction(kind, ids, el) {
   } else if (kind === "cancel") {
     if (!confirm("Cancel " + ids.length + " registrations?")) return;
     const { error } = await sb.from("registrations").update({ status: "cancelled" }).in("id", ids); if (error) return fail(error);
+  } else if (kind === "restore") {
+    const n = ids.filter(id => DEL.find(x => x.id === id)?.status === "cancelled").length;
+    if (!n) return toast("None of the selected registrations are cancelled", true);
+    const { error } = await sb.from("registrations").update({ status: "registered" }).in("id", ids).eq("status", "cancelled"); if (error) return fail(error);
+    toast(n + " registrations restored. Payment status was not changed.");
   } else if (kind === "promote") {
     const { error } = await sb.from("registrations").update({ status: "registered" }).in("id", ids).eq("status", "waitlist"); if (error) return fail(error);
   }
