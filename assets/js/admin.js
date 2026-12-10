@@ -1,7 +1,7 @@
 // Admin core: boot, session switcher, Overview, Sessions and cases, Delegates and payments, Tickets.
 const TABS = {};        // name -> async function(el)
 const TAB_LABELS = { overview: "Overview", session: "Session and cases", delegates: "Delegates and payments", tickets: "Tickets", finance: "Revenue and expenses",
-  assessment: "Assessment", certificates: "Certificates", mailing: "Mailing list", promo: "Promotions", logs: "Logs" };
+  assessment: "Assessment", certificates: "Certificates", mailing: "Mailing list", promo: "Promotions", logs: "Logs", notices: "Notices" };
 let SESSIONS = [], SES = null, CURTAB = "overview";
 
 async function adminStart() {

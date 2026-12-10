@@ -49,10 +49,30 @@ async function renderHeader() {
              : `<a href="${ROOT}login.html">Sign in</a>`}
       <a href="${ROOT}verify.html">Verify certificate</a></nav></div>`;
   document.body.prepend(h);
+  const nb = document.createElement("div"); nb.className = "notices"; nb.id = "notices"; h.after(nb);
+  showNotices();
   $("#lo")?.addEventListener("click", e => { e.preventDefault(); logout(); });
   const f = document.createElement("footer");
   f.innerHTML = `${esc(K.SITE_NAME)}. Powered by PathoNotes. <a href="${ROOT}privacy.html">Privacy</a> · Questions: <a href="mailto:${esc(K.SUPPORT_EMAIL)}">${esc(K.SUPPORT_EMAIL)}</a>`;
   document.body.appendChild(f);
+}
+
+// Announcement and maintenance banners, set in Admin, Notices. If the database cannot be reached at all,
+// a downtime message is shown instead so delegates know to wait and that their data is safe.
+async function showNotices() {
+  const box = $("#notices"); if (!box) return;
+  const bar = (cls, title, body, id) => `<div class="notice ${cls}" ${id ? `data-nid="${id}"` : ""}><div><b>${esc(title)}</b>${esc(body || "")}</div>${cls === "info" && id ? '<button aria-label="Dismiss" data-x>×</button>' : ""}</div>`;
+  try {
+    const q = sb.from("notices").select("*").order("created_at", { ascending: false });
+    const { data, error } = await Promise.race([q, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]);
+    if (error) throw error;
+    let hidden = []; try { hidden = JSON.parse(sessionStorage.getItem("ktip_hidden_notices") || "[]"); } catch (e) {}
+    box.innerHTML = (data || []).filter(n => !hidden.includes(n.id)).map(n => bar(n.kind, n.title + (n.body ? ". " : ""), n.body, n.id)).join("");
+    $$("[data-x]", box).forEach(b => b.onclick = () => { const id = b.closest("[data-nid]").dataset.nid; hidden.push(id); try { sessionStorage.setItem("ktip_hidden_notices", JSON.stringify(hidden)); } catch (e) {} b.closest(".notice").remove(); });
+  } catch (e) {
+    console.warn("notices unavailable", e);
+    box.innerHTML = bar("down", "The service is temporarily unavailable. ", `Please try again in a little while. Your registration and answers are safe. If this continues, write to ${K.SUPPORT_EMAIL}.`);
+  }
 }
 
 // Calls the send-email edge function. Never throws, so a mail problem does not break the screen.

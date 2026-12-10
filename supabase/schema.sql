@@ -515,3 +515,21 @@ end $$;
 drop trigger if exists registrations_attendance on registrations;
 create trigger registrations_attendance after insert or update of payment_status on registrations
   for each row execute function sync_attendance();
+
+-- ---------------------------------------------------------------- Site notices (maintenance and announcements banner)
+create table if not exists notices (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null default 'info' check (kind in ('info','warning','maintenance')),
+  title text not null,
+  body text,
+  show_from timestamptz default now(),
+  ends_at timestamptz,
+  active boolean not null default true,
+  created_at timestamptz default now()
+);
+alter table notices enable row level security;
+drop policy if exists admin_all on notices;
+create policy admin_all on notices for all using (is_admin()) with check (is_admin());
+drop policy if exists notices_public_read on notices;
+create policy notices_public_read on notices for select to anon, authenticated using (
+  active and (show_from is null or now() >= show_from) and (ends_at is null or now() <= ends_at));

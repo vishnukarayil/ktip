@@ -56,3 +56,12 @@ th{background:#eef0f4;position:sticky;top:0;white-space:nowrap}
 @media(max-width:700px){.two{grid-template-columns:1fr} th,td{padding:6px 5px} main{padding:14px 12px 50px}}
 footer{max-width:1100px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);font-size:.85rem}
 @media print{header.top,footer,.noprint,.tabs{display:none!important} body{background:#fff} .card{border:0;padding:0}}
+
+.notices{position:relative;z-index:5}
+.notice{padding:10px 16px;font-size:.95rem;display:flex;gap:12px;align-items:flex-start;justify-content:center;text-align:left;border-bottom:1px solid rgba(0,0,0,.08)}
+.notice b{margin-right:6px}
+.notice.info{background:#eef3fb;color:#1f2e4a}
+.notice.warning{background:#fff0d4;color:#6b4300}
+.notice.maintenance{background:#ffe3c2;color:#6b3300}
+.notice.down{background:#fbe0e0;color:#7a1d1d}
+.notice button{background:none;color:inherit;padding:0 6px;font-size:1.1rem;line-height:1}

@@ -184,3 +184,29 @@ TABS.logs = async el => {
     <div class="card"><h3>Audit trail (latest 200 changes)</h3><div class="tablewrap"><table><tr><th>When</th><th>Action</th><th>Table</th><th>Row</th><th>Detail</th></tr>
     ${au.map(a => `<tr><td>${fmt(a.at)}</td><td>${esc(a.action)}</td><td>${esc(a.table_name)}</td><td>${esc(a.row_id)}</td><td><code style="font-size:11px">${esc(JSON.stringify(a.detail || {}).slice(0, 160))}</code></td></tr>`).join("")}</table></div></div>`;
 };
+
+// ------------------------------------------------------------------ Notices (banner shown on every page)
+TABS.notices = async el => {
+  const { data, error } = await sb.from("notices").select("*").order("created_at", { ascending: false });
+  if (error) throw error;
+  const now = Date.now();
+  const state = n => !n.active ? "off" : n.ends_at && new Date(n.ends_at) < now ? "ended" : n.show_from && new Date(n.show_from) > now ? "scheduled" : "showing";
+  el.innerHTML = `<div class="hint">A notice appears as a coloured bar at the top of every page, for everyone, between its start and end times. Use <b>maintenance</b> to warn about planned downtime in advance (put the exact window in the message). If the database itself cannot be reached, delegates automatically see a "temporarily unavailable" bar even without a notice.</div>
+  <div class="card noprint" style="margin-top:12px"><h3>New notice</h3><div class="grid c4">
+    <div><label>Type</label><select id="n_k"><option value="maintenance">Maintenance</option><option value="warning">Warning</option><option value="info">Information</option></select></div>
+    <div><label>Show from</label><input type="datetime-local" id="n_f" value="${toLocalInput(new Date().toISOString())}"></div>
+    <div><label>Hide after</label><input type="datetime-local" id="n_e"></div></div>
+    <label>Headline</label><input id="n_t" placeholder="Planned maintenance on 14 December">
+    <label>Message (optional)</label><textarea id="n_b" placeholder="The portal will be unavailable from 2:00 AM to 4:00 AM IST. Your data is safe."></textarea>
+    <div class="row" style="margin-top:10px"><button id="n_add">Publish notice</button></div></div>
+  <div class="tablewrap"><table><tr><th>Status</th><th>Type</th><th>Headline</th><th>Message</th><th>From</th><th>Until</th><th></th></tr>
+  ${data.map(n => `<tr><td><span class="pill ${state(n) === "showing" ? "ok" : state(n) === "scheduled" ? "warn" : ""}">${state(n)}</span></td><td>${esc(n.kind)}</td><td>${esc(n.title)}</td><td>${esc(n.body)}</td><td>${fmt(n.show_from)}</td><td>${n.ends_at ? fmt(n.ends_at) : "until removed"}</td>
+    <td><button class="small alt" data-tg="${n.id}:${n.active}">${n.active ? "Turn off" : "Turn on"}</button> <button class="small danger" data-dn="${n.id}">Delete</button></td></tr>`).join("") || '<tr><td colspan="7" class="muted">No notices.</td></tr>'}</table></div>`;
+  $("#n_add").onclick = async () => {
+    const title = $("#n_t").value.trim(); if (!title) return toast("Add a headline", true);
+    const { error } = await sb.from("notices").insert({ kind: $("#n_k").value, title, body: $("#n_b").value.trim() || null, show_from: fromLocalInput($("#n_f").value) || new Date().toISOString(), ends_at: fromLocalInput($("#n_e").value) || null });
+    error ? fail(error) : (toast("Notice published"), TABS.notices(el));
+  };
+  $$("[data-tg]").forEach(b => b.onclick = async () => { const [id, a] = b.dataset.tg.split(":"); const { error } = await sb.from("notices").update({ active: a !== "true" }).eq("id", id); error ? fail(error) : TABS.notices(el); });
+  $$("[data-dn]").forEach(b => b.onclick = async () => { if (!confirm("Delete this notice?")) return; const { error } = await sb.from("notices").delete().eq("id", b.dataset.dn); error ? fail(error) : TABS.notices(el); });
+};

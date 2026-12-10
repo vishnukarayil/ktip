@@ -58,9 +58,13 @@ Mailing list tab, choose audience, download Excel. Columns: email, firstname (fi
 * Every change to payments, scores and certificates is written to an audit log.
 * Unsubscribe links work without login. Delegates can edit their profile and delete their own account from the dashboard. Admins can delete any delegate (Delegates tab). Without payment history everything is erased; with payment history the person stays in your list as their name followed by (deleted), all other details are removed, the payment record stays for your accounts, and the email address becomes free for a fresh signup. Cancelled registrations can be undone with Restore (or Restore cancelled in bulk) in the Delegates tab. Admin accounts cannot be deleted this way. Deploy with `supabase functions deploy delete-account` (it was already deployed to the current project).
 
+## Maintenance and downtime notices
+
+Admin, Notices tab: publish a maintenance, warning or information bar that shows on every page between the times you set. Schedule it a day or two before planned maintenance. If the database cannot be reached at all, every page shows a "temporarily unavailable, your data is safe" bar automatically.
+
 ## Backups
 
-Supabase Pro has daily backups. On the free plan, export regularly: Mailing list, "Export everything", Delegates export, Expenses export, Scores export. Store them outside this repository.
+The free Supabase plan has no automatic backups and pauses a project after a week of no use. Export regularly (Pro adds daily backups): Mailing list, "Export everything", Delegates export, Expenses export, Scores export. Store them outside this repository.
 
 ## Layout
 
