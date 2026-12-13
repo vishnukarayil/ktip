@@ -29,12 +29,13 @@ Run `supabase/schema.sql`, then `supabase/cron.sql` (replace the project ref) in
 2. Session and cases: add each case (age, sex, history). Paste the answer key and accepted alternatives (only admins can read keys). CSV import is available. Set the slides link (TuroEducate or other). It stays hidden until release time and until the delegate is paid.
 3. Set status to **open**. Promotions tab, download the "New session" flyer and email HTML. Mail merge export for alumni first.
 4. Every three days: Delegates tab, reconcile against your bank or UPI statement, bulk mark paid. Delegates get a confirmation email automatically.
-5. Slides release: automatic hourly job emails paid delegates. Send the "Slides are out" flyer to unregistered contacts.
-6. "Last day to register": Promotions tab suggests it when registration closes within 36 hours.
-7. After the deadline: Assessment tab, review suggested scores per delegate, save. Add comments. Release results with the toggle in Session tab.
-8. Certificates: Certificates tab, **Preview** to check the design, then **Generate certificates**. Every paid delegate gets a participation certificate, and delegates who submitted answers also get the EQA report. They appear on the delegate's dashboard at once. Then **Email delegates whose certificates are ready**. IDs are verifiable at `/verify.html`. Design files live in `assets/certificates`: static (not variable) `Cinzel-Regular.ttf`, `Cinzel-Bold.ttf`, `EBGaramond-Regular.ttf`, `EBGaramond-Italic.ttf` in `fonts`, and transparent `mentor.png` (or `krishna.png`) and `organizer.png` (or `vishnu.png`) in `signatures`. Variable fonts must first be converted to static weights, because the PDF library ignores font weights in variable fonts.
-9. Finance tab: log expenses with receipts through the session, open the financial statement (60 and 40 split, printable to PDF).
-10. Archive the session (status archived) and import this session's delegates into contacts as alumni (they are added automatically at registration, mark alumni in Mailing list).
+5. Live session link: Session tab, fill in the Zoom link (and optionally meeting ID and passcode). Paid delegates see a "Join on Zoom" button on their dashboard from 2 hours before the live time (or from the time you set), and see the time it will appear until then. Do not put it in a public notice.
+6. Slides release: automatic hourly job emails paid delegates. Send the "Slides are out" flyer to unregistered contacts.
+7. "Last day to register": Promotions tab suggests it when registration closes within 36 hours.
+8. After the deadline: Assessment tab, review suggested scores per delegate, save. Add comments. Release results with the toggle in Session tab.
+9. Certificates: Certificates tab, **Preview** to check the design, then **Generate certificates**. Every paid delegate gets a participation certificate, and delegates who submitted answers also get the EQA report. They appear on the delegate's dashboard at once. Then **Email delegates whose certificates are ready**. IDs are verifiable at `/verify.html`. Design files live in `assets/certificates`: static (not variable) `Cinzel-Regular.ttf`, `Cinzel-Bold.ttf`, `EBGaramond-Regular.ttf`, `EBGaramond-Italic.ttf` in `fonts`, and transparent `mentor.png` (or `krishna.png`) and `organizer.png` (or `vishnu.png`) in `signatures`. Variable fonts must first be converted to static weights, because the PDF library ignores font weights in variable fonts.
+10. Finance tab: log expenses with receipts through the session, open the financial statement (60 and 40 split, printable to PDF).
+11. Archive the session (status archived) and import this session's delegates into contacts as alumni (they are added automatically at registration, mark alumni in Mailing list).
 
 ## Bringing session 01 delegates in
 

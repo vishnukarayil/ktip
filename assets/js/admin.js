@@ -41,7 +41,7 @@ async function createSession(from) {
   if (!code) return;
   const title = prompt("Session title", from ? "" : "New session"); if (!title) return;
   const base = from ? { ...from } : {};
-  ["id", "created_at", "slides_url", "slides_release_at", "answers_deadline", "live_at", "registration_opens", "registration_closes", "early_bird_until"].forEach(k => delete base[k]);
+  ["id", "created_at", "slides_url", "zoom_url", "zoom_details", "zoom_visible_from", "slides_release_at", "answers_deadline", "live_at", "registration_opens", "registration_closes", "early_bird_until"].forEach(k => delete base[k]);
   const row = { ...base, code, title, status: "draft", results_released: false };
   const { data, error } = await sb.from("sessions").insert(row).select().single();
   if (error) return fail(error);
@@ -58,7 +58,9 @@ const SES_FIELDS = [
   ["slides_release_at", "Slides release at", "dt"], ["answers_deadline", "Answers deadline", "dt"], ["capacity", "Capacity (blank for unlimited)", "number"],
   ["cpd_points", "CPD points (blank until accredited)", "number"], ["cert_prefix", "Certificate prefix", "text"], ["mentor_share_pct", "Mentor share %", "number"],
   ["mentor_name", "Mentor name", "text"], ["mentor_role", "Mentor role line", "text"], ["evaluator_name", "Evaluator name", "text"], ["evaluator_role", "Evaluator role line", "text"],
-  ["slides_url", "Slides link (hidden from delegates until release)", "text"]
+  ["slides_url", "Slides link (hidden from delegates until release)", "text"],
+  ["zoom_url", "Zoom link (paid delegates only)", "text"], ["zoom_details", "Meeting ID and passcode (optional)", "text"],
+  ["zoom_visible_from", "Show Zoom link from (blank means 2 hours before the live session)", "dt"]
 ];
 
 // ------------------------------------------------------------------ Overview

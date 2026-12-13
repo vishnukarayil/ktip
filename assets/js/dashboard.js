@@ -112,10 +112,18 @@ async function renderReg(r, s) {
   const el = $("#reg-" + r.id);
   const paid = ["paid", "waived"].includes(r.payment_status);
   const released = !s.slides_release_at || new Date(s.slides_release_at) <= new Date();
-  const [{ data: pay }, { data: slides }] = await Promise.all([
+  const wantsLive = r.reg_type !== "recording" && r.status === "registered";
+  const [{ data: pay }, { data: slides }, { data: live }] = await Promise.all([
     sb.rpc("session_payment_info", { p_session: s.id }),
-    paid ? sb.rpc("my_slides_url", { p_session: s.id }) : Promise.resolve({ data: null })
+    paid ? sb.rpc("my_slides_url", { p_session: s.id }) : Promise.resolve({ data: null }),
+    paid && wantsLive ? sb.rpc("my_live_info", { p_session: s.id }) : Promise.resolve({ data: null })
   ]);
+  const li = Array.isArray(live) ? live[0] : live;
+  const liveBlock = !wantsLive || !s.live_at ? "" : `<div class="live"><b>Live discussion</b> · ${fmt(s.live_at)}<br>${
+    !paid ? '<span class="muted">The joining link appears here once your payment is confirmed.</span>'
+    : li?.zoom_url ? `<a class="btn" href="${esc(li.zoom_url)}" target="_blank" rel="noopener">Join on Zoom</a>${li.zoom_details ? `<div class="muted" style="margin-top:6px">${linkify(li.zoom_details)}</div>` : ""}`
+    : li?.visible_from ? `<span class="muted">The Zoom link will appear here on ${fmt(li.visible_from)}.</span>`
+    : '<span class="muted">The Zoom link will be shared here before the session.</span>'}</div>`;
   el.innerHTML = `
     <div class="row"><h3 style="margin:0">${esc(s.title)}</h3>
       <span class="pill ${r.status === "registered" ? "ok" : r.status === "waitlist" ? "warn" : "bad"}">${esc(r.status)}</span> ${payPill(r.payment_status)}</div>
@@ -124,6 +132,7 @@ async function renderReg(r, s) {
     ${r.status === "registered" && r.payment_status === "pending" ? `<div class="hint"><b>How to pay</b><br>${esc(pay || "Payment instructions will be shared by email.").replace(/\n/g, "<br>")}
       <p style="margin:8px 0 4px">After paying, enter your payment reference (UTR or transaction ID). Payment status is updated every three days.</p>
       <div class="row"><input id="utr-${r.id}" placeholder="Payment reference" value="${esc(r.delegate_payment_ref)}" style="max-width:320px"><button class="small" data-utr="${r.id}">Save reference</button></div></div>` : ""}
+    ${liveBlock}
     <h3>Slides</h3><div id="sl-${r.id}">${
       !paid ? '<p class="muted">Slides unlock once your payment is confirmed.</p>'
       : !released ? `<p class="muted">Slides will be released on ${fmt(s.slides_release_at)}. You will get an email.</p>`

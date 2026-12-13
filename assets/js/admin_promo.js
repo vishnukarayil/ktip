@@ -191,7 +191,7 @@ TABS.notices = async el => {
   if (error) throw error;
   const now = Date.now();
   const state = n => !n.active ? "off" : n.ends_at && new Date(n.ends_at) < now ? "ended" : n.show_from && new Date(n.show_from) > now ? "scheduled" : "showing";
-  el.innerHTML = `<div class="hint">A notice appears as a coloured bar at the top of every page, for everyone, between its start and end times. Use <b>maintenance</b> to warn about planned downtime in advance (put the exact window in the message). If the database itself cannot be reached, delegates automatically see a "temporarily unavailable" bar even without a notice.</div>
+  el.innerHTML = `<div class="hint">A notice appears as a coloured bar at the top of every page, for everyone, between its start and end times. Use <b>maintenance</b> to warn about planned downtime in advance (put the exact window in the message). Web addresses in the message become clickable links, and you can write [label](https://link) for a named link. Notices are public, so do not put the Zoom link or slides link in one: use the Zoom link field in the Session tab, which only paid delegates see. If the database itself cannot be reached, delegates automatically see a "temporarily unavailable" bar even without a notice.</div>
   <div class="card noprint" style="margin-top:12px"><h3>New notice</h3><div class="grid c4">
     <div><label>Type</label><select id="n_k"><option value="maintenance">Maintenance</option><option value="warning">Warning</option><option value="info">Information</option></select></div>
     <div><label>Show from</label><input type="datetime-local" id="n_f" value="${toLocalInput(new Date().toISOString())}"></div>

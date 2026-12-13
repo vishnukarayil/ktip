@@ -57,11 +57,24 @@ async function renderHeader() {
   document.body.appendChild(f);
 }
 
+// Escapes text and turns http(s) links into clickable links. Also understands [label](https://link).
+function linkify(text) {
+  const re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, out = []; let last = 0, m;
+  text = String(text ?? "");
+  while ((m = re.exec(text))) {
+    out.push(esc(text.slice(last, m.index)));
+    out.push(`<a href="${esc(m[2] || m[3])}" target="_blank" rel="noopener">${esc(m[1] || m[3])}</a>`);
+    last = re.lastIndex;
+  }
+  out.push(esc(text.slice(last)));
+  return out.join("");
+}
+
 // Announcement and maintenance banners, set in Admin, Notices. If the database cannot be reached at all,
 // a downtime message is shown instead so delegates know to wait and that their data is safe.
 async function showNotices() {
   const box = $("#notices"); if (!box) return;
-  const bar = (cls, title, body, id) => `<div class="notice ${cls}" ${id ? `data-nid="${id}"` : ""}><div><b>${esc(title)}</b>${esc(body || "")}</div>${cls === "info" && id ? '<button aria-label="Dismiss" data-x>×</button>' : ""}</div>`;
+  const bar = (cls, title, body, id) => `<div class="notice ${cls}" ${id ? `data-nid="${id}"` : ""}><div><b>${esc(title)}</b>${linkify(body || "")}</div>${cls === "info" && id ? '<button aria-label="Dismiss" data-x>×</button>' : ""}</div>`;
   try {
     const q = sb.from("notices").select("*").order("created_at", { ascending: false });
     const { data, error } = await Promise.race([q, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]);

@@ -534,3 +534,20 @@ create policy admin_all on notices for all using (is_admin()) with check (is_adm
 drop policy if exists notices_public_read on notices;
 create policy notices_public_read on notices for select to anon, authenticated using (
   active and (show_from is null or now() >= show_from) and (ends_at is null or now() <= ends_at));
+
+-- ---------------------------------------------------------------- Live session (Zoom) link, paid delegates only
+alter table sessions add column if not exists zoom_url text;
+alter table sessions add column if not exists zoom_details text;
+alter table sessions add column if not exists zoom_visible_from timestamptz;
+
+create or replace function my_live_info(p_session uuid)
+returns table(zoom_url text, zoom_details text, visible_from timestamptz)
+language sql stable security definer set search_path = public as $$
+  select case when now() >= coalesce(s.zoom_visible_from, s.live_at - interval '2 hours', now()) then s.zoom_url end,
+         case when now() >= coalesce(s.zoom_visible_from, s.live_at - interval '2 hours', now()) then s.zoom_details end,
+         coalesce(s.zoom_visible_from, s.live_at - interval '2 hours')
+  from sessions s join registrations r on r.session_id = s.id and r.user_id = auth.uid()
+  where s.id = p_session and r.status = 'registered' and r.payment_status in ('paid','waived');
+$$;
+revoke execute on function my_live_info(uuid) from public, anon;
+grant execute on function my_live_info(uuid) to authenticated;
