@@ -34,7 +34,7 @@
     const open = s.status === "open" && (!s.registration_closes || new Date(s.registration_closes) > new Date());
     const early = s.early_bird_until && new Date(s.early_bird_until) > new Date() && s.early_bird_pct > 0;
     return `<div class="card">
-      <h2>${esc(s.title)} ${open ? '<span class="pill ok">Registration open</span>' : '<span class="pill">Closed</span>'}</h2>
+      <h2>${esc(s.title)} ${open ? '<span class="pill ok">Registration open</span>' : '<span class="pill">${s.status === "closed" ? "Session completed" : "Registration closed"}</span>'}</h2>
       ${s.subtitle ? `<p><b>${esc(s.subtitle)}</b></p>` : ""}
       <p>${esc(s.description || "")}</p>
       <ul>
@@ -42,7 +42,7 @@
         ${s.live_at ? `<li>Live discussion: ${fmt(s.live_at)}</li>` : ""}
         <li>Fee: ${inr(s.fee_consultant)} for consultants, ${inr(s.fee_pg)} for postgraduate trainees</li>
         ${early ? `<li>Early bird ${s.early_bird_pct}% off until ${fmt(s.early_bird_until)}</li>` : ""}
-        ${s.registration_closes ? `<li>Registration closes: ${fmt(s.registration_closes)}</li>` : ""}
+        ${s.registration_closes ? `<li>Registration ${new Date(s.registration_closes) > new Date() ? "closes" : "closed"}: ${fmt(s.registration_closes)}</li>` : ""}
         ${s.cpd_points ? `<li>CPD points: ${s.cpd_points}</li>` : ""}
       </ul>
       ${open ? `<a class="btn" href="login.html?next=dashboard.html&session=${s.id}">Register now</a>` : ""}
