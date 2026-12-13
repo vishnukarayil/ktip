@@ -1,7 +1,8 @@
 // Certificate and EQA report PDFs, generated in the browser with jsPDF and uploaded to private storage.
 // Optional design files (any missing file falls back to a plain serif font or no signature):
 //   assets/certificates/fonts/Cinzel-Regular.ttf, Cinzel-Bold.ttf, EBGaramond-Regular.ttf, EBGaramond-Italic.ttf
-//   assets/certificates/signatures/mentor.png, organizer.png   (transparent PNG)
+//   assets/certificates/signatures/mentor.png (or krishna.png), organizer.png (or vishnu.png)   (transparent PNG)
+// Fonts must be static (not variable) TTF files.
 
 const NAVY = [31, 46, 74], SILVER = [142, 154, 176], INK = [28, 36, 51], SOFT = [238, 241, 246];
 const FONT_FILES = { head: "Cinzel-Regular.ttf", headb: "Cinzel-Bold.ttf", body: "EBGaramond-Regular.ttf", ital: "EBGaramond-Italic.ttf" };
@@ -16,8 +17,10 @@ async function loadCertAssets() {
   for (const [k, file] of Object.entries(FONT_FILES)) {
     try { const r = await fetch(root + "fonts/" + file); if (r.ok && /font|octet/i.test(r.headers.get("content-type") || "octet")) out.fonts[k] = b64(await r.arrayBuffer()); } catch (e) { /* use fallback */ }
   }
-  for (const k of ["mentor", "organizer"]) {
-    try { const r = await fetch(root + `signatures/${k}.png`); if (r.ok && (r.headers.get("content-type") || "").includes("image")) out.sigs[k] = await blobToDataUrl(await r.blob()); } catch (e) { /* none */ }
+  const SIGS = { mentor: ["mentor.png", "krishna.png"], organizer: ["organizer.png", "vishnu.png"] };
+  for (const [k, names] of Object.entries(SIGS)) for (const n of names) {
+    if (out.sigs[k]) break;
+    try { const r = await fetch(root + "signatures/" + n); if (r.ok && (r.headers.get("content-type") || "").includes("image")) out.sigs[k] = await blobToDataUrl(await r.blob()); } catch (e) { /* none */ }
   }
   return CERT_ASSETS = out;
 }
@@ -53,7 +56,7 @@ function participationPdf(A, s, name, certId) {
   setF(doc, "body", 14, INK); C(sub, 332);
   const sig = (img, x, name, role) => {
     const y = h - 118;
-    if (img) { try { doc.addImage(img, "PNG", x - 60, y - 50, 120, 44); } catch (e) { /* skip */ } }
+    if (img) { try { const p = doc.getImageProperties(img), sc = Math.min(150 / p.width, 52 / p.height), iw = p.width * sc, ih = p.height * sc; doc.addImage(img, "PNG", x - iw / 2, y - ih - 4, iw, ih); } catch (e) { /* skip */ } }
     doc.setDrawColor(...SILVER); doc.line(x - 90, y, x + 90, y);
     setF(doc, "headb", 11, NAVY); doc.text(name || "", x, y + 16, { align: "center" });
     setF(doc, "ital", 11, INK); doc.text(role || "", x, y + 30, { align: "center" });
