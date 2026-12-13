@@ -121,7 +121,7 @@ async function renderReg(r, s) {
   const li = Array.isArray(live) ? live[0] : live;
   const liveBlock = !wantsLive || !s.live_at ? "" : `<div class="live"><b>Live discussion</b> · ${fmt(s.live_at)}<br>${
     !paid ? '<span class="muted">The joining link appears here once your payment is confirmed.</span>'
-    : li?.zoom_url ? `<a class="btn" href="${esc(li.zoom_url)}" target="_blank" rel="noopener">Join on Zoom</a>${li.zoom_details ? `<div class="muted" style="margin-top:6px">${linkify(li.zoom_details)}</div>` : ""}`
+    : li?.zoom_url ? `<a class="btn" href="${esc(li.zoom_url)}" target="_blank" rel="noopener">Join on Zoom</a>${li.zoom_details ? `<div class="muted" style="margin-top:6px;white-space:pre-line">${linkify(li.zoom_details)}</div>` : ""}`
     : li?.visible_from ? `<span class="muted">The Zoom link will appear here on ${fmt(li.visible_from)}.</span>`
     : '<span class="muted">The Zoom link will be shared here before the session.</span>'}</div>`;
   el.innerHTML = `

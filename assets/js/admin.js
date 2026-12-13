@@ -59,7 +59,7 @@ const SES_FIELDS = [
   ["cpd_points", "CPD points (blank until accredited)", "number"], ["cert_prefix", "Certificate prefix", "text"], ["mentor_share_pct", "Mentor share %", "number"],
   ["mentor_name", "Mentor name", "text"], ["mentor_role", "Mentor role line", "text"], ["evaluator_name", "Evaluator name", "text"], ["evaluator_role", "Evaluator role line", "text"],
   ["slides_url", "Slides link (hidden from delegates until release)", "text"],
-  ["zoom_url", "Zoom link (paid delegates only)", "text"], ["zoom_details", "Meeting ID and passcode (optional)", "text"],
+  ["zoom_url", "Zoom link (paid delegates only)", "text"], ["zoom_details", "Meeting ID and passcode (optional, one per line)", "area"],
   ["zoom_visible_from", "Show Zoom link from (blank means 2 hours before the live session)", "dt"]
 ];
 
@@ -102,6 +102,7 @@ TABS.session = async el => {
     const v = s[k];
     if (t.startsWith("select:")) return `<div><label>${l}</label><select data-k="${k}">${t.slice(7).split(",").map(o => `<option ${o === v ? "selected" : ""}>${o}</option>`).join("")}</select></div>`;
     if (t === "dt") return `<div><label>${l}</label><input type="datetime-local" data-k="${k}" data-t="dt" value="${toLocalInput(v)}"></div>`;
+    if (t === "area") return `<div><label>${l}</label><textarea rows="3" data-k="${k}" data-t="text">${esc(v ?? "")}</textarea></div>`;
     return `<div><label>${l}</label><input type="${t}" step="any" data-k="${k}" data-t="${t}" value="${esc(v ?? "")}"></div>`;
   };
   const { data: cases } = SES ? await sb.from("session_cases").select("*, case_keys(*)").eq("session_id", SES.id).order("slide_no") : { data: [] };
