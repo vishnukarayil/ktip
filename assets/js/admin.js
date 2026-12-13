@@ -50,7 +50,7 @@ async function createSession(from) {
 }
 
 const SES_FIELDS = [
-  ["code", "Code", "text"], ["title", "Title", "text"], ["subtitle", "Subtitle", "text"], ["status", "Status", "select:draft,open,closed,archived"],
+  ["code", "Code", "text"], ["title", "Title", "text"], ["subtitle", "Subtitle", "text"], ["status", "Status", "select:draft,open,closed"],
   ["case_type", "Case type", "text"], ["case_count", "Number of cases", "number"],
   ["fee_consultant", "Fee, consultant (INR)", "number"], ["fee_pg", "Fee, PG (INR)", "number"], ["fee_recording", "Fee, recording only (0 to hide)", "number"],
   ["early_bird_pct", "Early bird or alumni discount %", "number"], ["early_bird_until", "Early bird until", "dt"],
