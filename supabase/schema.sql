@@ -21,7 +21,7 @@ create table if not exists sessions (
   title text not null,
   subtitle text,
   description text,
-  mentor_name text default 'Dr. Krishna Govindan',
+  mentor_name text default 'Dr. Krishna G',
   mentor_role text default 'MBBS, MD | Mentor',
   evaluator_name text default 'Dr. Vishnu Karayil Thekkut Rajath',
   evaluator_role text default 'MBBS, MD, FRCPath | Organizer',
