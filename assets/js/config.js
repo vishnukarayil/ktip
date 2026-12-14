@@ -7,5 +7,9 @@ window.KTIP = {
   SITE_URL: "https://ktip.pathonotes.in",
   SUPPORT_EMAIL: "vishnu@pathonotes.in",
   ORGANISER: "Dr Vishnu Karayil Thekkut Rajath",
-  MENTOR: "Dr Krishna Govindan"
+  MENTOR: "Dr Krishna Govindan",
+  MENTOR_PHOTO: "assets/promo/mentor.jpg",
+  CONTACT_NAME: "Dr Vishnu K R",
+  CONTACT_PHONE: "+91 8848164249",
+  CONTACT_EMAIL: "vishnu@pathonotes.in"
 };

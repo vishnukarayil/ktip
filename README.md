@@ -71,3 +71,7 @@ supabase/schema.sql         tables, security, functions (safe to rerun)
 supabase/functions/         send-email, scheduled, delete-account, _shared (mail and wording)
 assets/certificates/        optional fonts and signatures for the certificates
 ```
+
+## Promotion photo and contact details
+
+Add the mentor photo as `assets/promo/mentor.jpg` (square or portrait, about 600 by 600 pixels or larger, face near the top). The flyer, email and caption use it automatically. The photo must be on the live site for the email version, because Mailmeteor loads it from the web. Contact name, phone and email shown on promotions are set in `assets/js/config.js`.

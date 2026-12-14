@@ -110,37 +110,48 @@ function copyOf(kind, reminder) {
   const S = SES, fee = `Consultants ₹${Number(S.fee_consultant).toLocaleString("en-IN")} | PG students ₹${Number(S.fee_pg).toLocaleString("en-IN")}`.replace(/ \| /g, "   ");
   const eb = S.early_bird_until && new Date(S.early_bird_until) > new Date() ? `Early bird ${Number(S.early_bird_pct)}% off until ${fx(S.early_bird_until)}` : "";
   const C = {
-    new_session: { tag: "NEW SESSION", head: S.title, sub: S.subtitle || `${S.case_count} ${S.case_type} cases with expert discussion`, lines: [`${S.case_count} digital slides to review at your own pace`, S.live_at ? `Live discussion on ${fxt(S.live_at)}` : "Live discussion with the mentor", "EQA style answer submission with a personal performance report", "Certificate for every delegate"], cta: "Register now", note: S.registration_closes ? `Registration closes ${fx(S.registration_closes)}` : "", subject: `${S.title} is open for registration`, intro: `We are happy to open registration for ${S.title}.` },
+    new_session: { tag: "NEW SESSION", head: S.title, sub: S.subtitle || `${S.case_count} ${S.case_type} cases with expert discussion`, lines: [`Learn with ${S.mentor_name || K.MENTOR}, your mentor for every case`, `${S.case_count} digital slides to review at your own pace`, S.live_at ? `Live discussion with ${S.mentor_name || K.MENTOR} on ${fxt(S.live_at)}` : `Live discussion with ${S.mentor_name || K.MENTOR}`, "EQA style answer submission with a personal performance report", "Certificate for every delegate"], cta: "Register now", note: S.registration_closes ? `Registration closes ${fx(S.registration_closes)}` : "", subject: `${S.title} is open for registration`, intro: `We are happy to open registration for ${S.title}, mentored by ${S.mentor_name || K.MENTOR}.` },
     slides_out: { tag: "SLIDES ARE OUT", head: S.title, sub: "The digital slides have been released", lines: [`${S.case_count} cases are now available to registered delegates`, S.answers_deadline ? `Submit your diagnoses by ${fxt(S.answers_deadline)}` : "Submit your diagnoses on your delegate page", "Your EQA report follows once results are released"], cta: "Still time to register", note: S.registration_closes ? `Registration closes ${fx(S.registration_closes)}` : "", subject: `The slides for ${S.title} are out`, intro: `The digital slides for ${S.title} have been released.` },
     last_day: { tag: reminder ? "PAYMENT REMINDER" : "LAST DAY TO REGISTER", head: S.title, sub: reminder ? "Your registration is waiting for payment" : "Registration closes soon", lines: reminder ? ["Pay using the details on your delegate page", "Enter your payment reference so that we can confirm quickly", "Payment status is updated every three days"] : [`${S.case_count} ${S.case_type} cases`, S.live_at ? `Live discussion on ${fxt(S.live_at)}` : "Live discussion with the mentor", "Certificate for every delegate"], cta: reminder ? "Open my dashboard" : "Register today", note: S.registration_closes ? `Closes ${fxt(S.registration_closes)}` : "", subject: reminder ? `A gentle reminder about your ${S.code} registration` : `Last day to register for ${S.title}`, intro: reminder ? `Your registration for ${S.title} is still awaiting payment.` : `Registration for ${S.title} closes soon.` }
   };
   const c = C[kind]; c.fee = fee; c.eb = eb; return c;
 }
+const mentorName = () => SES.mentor_name || K.MENTOR;
+const photoUrl = () => new URL(K.MENTOR_PHOTO, K.SITE_URL + "/").href;
 function flyerHTML(kind, reminder) {
-  const c = copyOf(kind, reminder);
-  return `<div id="flyer" style="width:1080px;height:1350px;box-sizing:border-box;padding:80px 90px;background:linear-gradient(160deg,#1f2e4a 0%,#2c4270 60%,#1f2e4a 100%);color:#f4f6fa;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden">
-  <div style="position:absolute;inset:30px;border:2px solid #c9d1de;opacity:.55"></div>
-  <div style="position:relative;text-align:center"><div style="letter-spacing:.35em;font-size:26px;color:#c9d1de">${esc(K.SITE_NAME.toUpperCase())}</div>
-    <div style="margin:46px auto 0;display:inline-block;padding:14px 40px;border:2px solid #e2e7f0;font-size:34px;letter-spacing:.22em">${esc(c.tag)}</div></div>
-  <div style="position:relative;text-align:center"><div style="font-size:78px;line-height:1.1;font-weight:700">${esc(c.head)}</div><div style="font-size:36px;margin-top:26px;color:#d5dbe7;font-style:italic">${esc(c.sub)}</div></div>
-  <div style="position:relative;font-size:36px;line-height:1.5">${c.lines.map(l => `<div style="margin:12px 0;padding-left:46px;position:relative"><span style="position:absolute;left:0;color:#c9d1de">◆</span>${esc(l)}</div>`).join("")}</div>
-  <div style="position:relative;text-align:center"><div style="font-size:32px;color:#d5dbe7">${esc(c.fee)}</div>${c.eb ? `<div style="font-size:30px;margin-top:8px;color:#f3d98b">${esc(c.eb)}</div>` : ""}${c.note ? `<div style="font-size:28px;margin-top:8px;color:#d5dbe7">${esc(c.note)}</div>` : ""}
-    <div style="margin-top:34px;display:inline-block;background:#e2e7f0;color:#1f2e4a;padding:20px 58px;font-size:40px;font-weight:700">${esc(c.cta)}</div>
-    <div style="font-size:30px;margin-top:22px">${esc(K.SITE_URL.replace(/^https?:\/\//, ""))}</div>
-    <div style="font-size:24px;margin-top:14px;color:#aeb8cb">${esc(K.ORGANISER)} | Mentor ${esc(K.MENTOR)}</div></div></div>`;
+  const c = copyOf(kind, reminder), m = mentorName();
+  return `<div id="flyer" style="width:1080px;height:1350px;box-sizing:border-box;padding:64px 80px 56px;background:linear-gradient(160deg,#1f2e4a 0%,#2c4270 60%,#1f2e4a 100%);color:#f4f6fa;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden">
+  <div style="position:absolute;inset:26px;border:2px solid #c9d1de;opacity:.55"></div>
+  <div style="position:relative;text-align:center"><div style="letter-spacing:.35em;font-size:24px;color:#c9d1de">${esc(K.SITE_NAME.toUpperCase())}</div>
+    <div style="margin:26px auto 0;display:inline-block;padding:10px 34px;border:2px solid #e2e7f0;font-size:30px;letter-spacing:.22em">${esc(c.tag)}</div></div>
+  <div style="position:relative;display:flex;align-items:center;justify-content:center;gap:40px;margin:8px 0">
+    <img src="${esc(photoUrl())}" crossorigin="anonymous" onerror="this.remove()" style="width:250px;height:250px;border-radius:50%;object-fit:cover;object-position:center top;border:6px solid #e2e7f0;background:#2c4270">
+    <div style="text-align:left"><div style="letter-spacing:.3em;font-size:22px;color:#f3d98b">YOUR MENTOR</div>
+      <div style="font-size:50px;line-height:1.1;font-weight:700;margin-top:10px">${esc(m)}</div>
+      ${SES.mentor_role ? `<div style="font-size:26px;margin-top:10px;font-style:italic;color:#d5dbe7;max-width:560px">${esc(SES.mentor_role)}</div>` : ""}</div></div>
+  <div style="position:relative;text-align:center"><div style="font-size:60px;line-height:1.1;font-weight:700">${esc(c.head)}</div><div style="font-size:30px;margin-top:14px;color:#d5dbe7;font-style:italic">${esc(c.sub)}</div></div>
+  <div style="position:relative;font-size:31px;line-height:1.4">${c.lines.map(l => `<div style="margin:7px 0;padding-left:44px;position:relative"><span style="position:absolute;left:0;color:#c9d1de">◆</span>${esc(l)}</div>`).join("")}</div>
+  <div style="position:relative;text-align:center"><div style="font-size:28px;color:#d5dbe7">${esc(c.fee)}</div>${c.eb ? `<div style="font-size:26px;margin-top:6px;color:#f3d98b">${esc(c.eb)}</div>` : ""}${c.note ? `<div style="font-size:25px;margin-top:6px;color:#d5dbe7">${esc(c.note)}</div>` : ""}
+    <div style="margin-top:20px;display:inline-block;background:#e2e7f0;color:#1f2e4a;padding:14px 52px;font-size:36px;font-weight:700">${esc(c.cta)}</div>
+    <div style="font-size:28px;margin-top:14px">${esc(K.SITE_URL.replace(/^https?:\/\//, ""))}</div>
+    <div style="font-size:23px;margin-top:12px;color:#c9d1de">Questions? ${esc(K.CONTACT_NAME)} | ${esc(K.CONTACT_PHONE)} | ${esc(K.CONTACT_EMAIL)}</div></div></div>`;
 }
 function emailHTML(kind, reminder) {
-  const c = copyOf(kind, reminder);
+  const c = copyOf(kind, reminder), m = mentorName();
   return `<div style="font-family:Georgia,serif;max-width:600px;margin:auto;color:#1c2433;line-height:1.6"><div style="background:#1f2e4a;color:#fff;padding:22px 26px;text-align:center"><div style="letter-spacing:.25em;font-size:12px;color:#c9d1de">${esc(K.SITE_NAME.toUpperCase())}</div><div style="font-size:22px;margin-top:6px">${esc(c.head)}</div></div>
-<div style="padding:24px 26px;border:1px solid #d9dee8;border-top:0"><p>Dear {{firstname}},</p><p>${esc(c.intro)} ${esc(c.sub)}.</p><ul>${c.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
+<div style="padding:24px 26px;border:1px solid #d9dee8;border-top:0">
+<table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:14px"><tr><td style="width:96px;vertical-align:middle"><img src="${esc(photoUrl())}" alt="${esc(m)}" width="88" height="88" style="width:88px;height:88px;border-radius:50%;object-fit:cover;display:block"></td>
+<td style="vertical-align:middle"><div style="font-size:11px;letter-spacing:.2em;color:#8a6d1f">YOUR MENTOR</div><div style="font-size:20px;font-weight:bold">${esc(m)}</div>${SES.mentor_role ? `<div style="font-size:13px;color:#5a6478;font-style:italic">${esc(SES.mentor_role)}</div>` : ""}</td></tr></table>
+<p>Dear {{firstname}},</p><p>${esc(c.intro)} ${esc(c.sub)}.</p><ul>${c.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
 <p><b>Fee:</b> ${esc(c.fee)}${c.eb ? `<br><b>${esc(c.eb)}</b>` : ""}${c.note ? `<br>${esc(c.note)}` : ""}</p>
 <p style="text-align:center;margin:26px 0"><a href="{{register_url}}" style="background:#1f2e4a;color:#fff;padding:12px 28px;text-decoration:none">${esc(c.cta)}</a></p>
-<p>With warm regards,<br>${esc(SES.evaluator_name)}<br>${esc(K.SITE_NAME)}</p></div>
+<p>Any questions? Please write to <a href="mailto:${esc(K.CONTACT_EMAIL)}">${esc(K.CONTACT_EMAIL)}</a> or call ${esc(K.CONTACT_PHONE)}.</p>
+<p>With warm regards,<br>${esc(SES.evaluator_name || K.CONTACT_NAME)}<br>${esc(K.SITE_NAME)}</p></div>
 <p style="font-size:12px;color:#7a8499;text-align:center">You are receiving this because you attended or showed interest in our sessions. <a href="{{unsubscribe_url}}">Unsubscribe</a></p></div>`;
 }
 function waText(kind, reminder) {
   const c = copyOf(kind, reminder);
-  return `*${c.tag}*\n${c.head}\n\n${c.intro}\n${c.lines.map(l => "• " + l).join("\n")}\n\n${c.fee}${c.eb ? "\n" + c.eb : ""}${c.note ? "\n" + c.note : ""}\n\n${c.cta}: ${K.SITE_URL}`;
+  return `*${c.tag}*\n${c.head}\nWith your mentor *${mentorName()}*\n\n${c.intro}\n${c.lines.map(l => "• " + l).join("\n")}\n\n${c.fee}${c.eb ? "\n" + c.eb : ""}${c.note ? "\n" + c.note : ""}\n\n${c.cta}: ${K.SITE_URL}\nQuestions? ${K.CONTACT_NAME}, ${K.CONTACT_PHONE}, ${K.CONTACT_EMAIL}`;
 }
 TABS.promo = async el => {
   const [contacts, reg] = await Promise.all([loadContacts(), registeredEmails()]);
@@ -160,6 +171,7 @@ TABS.promo = async el => {
   const n = () => segmentOf(contacts, $("#ps").value, reg).length;
   $("#dlPng").onclick = async () => {
     const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-9999px;top:0"; host.innerHTML = flyerHTML(cur().k, cur().rem); document.body.appendChild(host);
+    await Promise.all([...host.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
     const cv = await html2canvas(host.firstElementChild, { scale: 1, useCORS: true }); host.remove();
     cv.toBlob(async b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `flyer_${SES.code}_${cur().k}.png`; a.click(); await logPromo(cur().k, "whatsapp_html", $("#ps").value, n()); }, "image/png");
   };
