@@ -145,7 +145,7 @@ function emailHTML(kind, reminder) {
 <p>Dear {{firstname}},</p><p>${esc(c.intro)} ${esc(c.sub)}.</p><ul>${c.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
 <p><b>Fee:</b> ${esc(c.fee)}${c.eb ? `<br><b>${esc(c.eb)}</b>` : ""}${c.note ? `<br>${esc(c.note)}` : ""}</p>
 <p style="text-align:center;margin:26px 0"><a href="{{register_url}}" style="background:#1f2e4a;color:#fff;padding:12px 28px;text-decoration:none">${esc(c.cta)}</a></p>
-<p>Any questions? Please write to <a href="mailto:${esc(K.CONTACT_EMAIL)}">${esc(K.CONTACT_EMAIL)}</a> or call ${esc(K.CONTACT_PHONE)}.</p>
+<p>Any questions? Please write to <a href="mailto:${esc(K.CONTACT_EMAIL)}">${esc(K.CONTACT_EMAIL)}</a> or WA ${esc(K.CONTACT_PHONE)}.</p>
 <p>With warm regards,<br>${esc(SES.evaluator_name || K.CONTACT_NAME)}<br>${esc(K.SITE_NAME)}</p></div>
 <p style="font-size:12px;color:#7a8499;text-align:center">You are receiving this because you attended or showed interest in our sessions. <a href="{{unsubscribe_url}}">Unsubscribe</a></p></div>`;
 }
