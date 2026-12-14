@@ -28,7 +28,7 @@ function segmentOf(contacts, name, reg) {
   return [];
 }
 const SEGMENTS = { alumni_not_registered: "Alumni who have not registered", all_not_registered: "Everyone who has not registered", new_contacts_not_registered: "New contacts (non alumni) not registered", registered_unpaid: "Registered, payment pending", registered_paid: "Registered and paid", everyone: "Everyone who agreed to emails" };
-const regUrl = () => K.SITE_URL + "/";
+const regUrl = () => `${K.SITE_URL}/login.html?next=dashboard.html&session=${SES.id}`;
 const unsubUrl = c => `${K.SITE_URL}/unsubscribe.html?t=${c.unsub_token}`;
 function mergeRows(list) {
   return list.map(c => ({ email: c.email, firstname: ((c.first_name || (c.full_name || "").split(" ")[0] || "") + " " + (c.salutation || "")).trim(), fullname: c.full_name || "", category: c.category || "", institution: c.institution || "", alumni: c.alumni ? "yes" : "no", session_title: SES.title, session_code: SES.code, register_url: regUrl(), unsubscribe_url: unsubUrl(c) }));
@@ -146,7 +146,7 @@ function emailHTML(kind, reminder) {
 <td style="vertical-align:middle"><div style="font-size:11px;letter-spacing:.2em;color:#8a6d1f">YOUR MENTOR</div><div style="font-size:20px;font-weight:bold">${esc(m)}</div>${SES.mentor_role ? `<div style="font-size:13px;color:#5a6478;font-style:italic">${esc(SES.mentor_role)}</div>` : ""}</td></tr></table>
 <p>Dear {{firstname}},</p><p>${esc(c.intro)}${c.service ? "" : " " + esc(c.sub) + "."}</p><ul>${c.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
 ${c.service ? "" : `<p><b>Fee:</b> ${esc(c.fee)}${c.eb ? `<br><b>${esc(c.eb)}</b>` : ""}${c.note ? `<br>${esc(c.note)}` : ""}</p>`}
-<p style="text-align:center;margin:26px 0"><a href="${c.service ? esc(c.href) : "{{register_url}}"}" style="background:#1f2e4a;color:#fff;padding:12px 28px;text-decoration:none">${esc(c.cta)}</a></p>
+<p style="text-align:center;margin:26px 0"><a href="${c.service ? esc(c.href) : esc(regUrl())}" style="background:#1f2e4a;color:#fff;padding:12px 28px;text-decoration:none">${esc(c.cta)}</a></p>
 <p>Any questions? Please write to <a href="mailto:${esc(K.CONTACT_EMAIL)}">${esc(K.CONTACT_EMAIL)}</a> or WA ${esc(K.CONTACT_PHONE)}.</p>
 <p>With warm regards,<br>${esc(SES.evaluator_name || K.CONTACT_NAME)}<br>${esc(K.SITE_NAME)}</p></div>
 <p style="font-size:12px;color:#7a8499;text-align:center">${c.service ? `You are receiving this because you are registered for ${esc(SES.title)}. Please do not forward the link.` : `You are receiving this because you attended or showed interest in our sessions. <a href="{{unsubscribe_url}}">Unsubscribe</a>`}</p></div>`;
