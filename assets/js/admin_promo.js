@@ -116,7 +116,7 @@ function copyOf(kind, reminder) {
   };
   const c = C[kind]; c.fee = fee; c.eb = eb; return c;
 }
-const mentorName = () => K.MENTOR_PROMO || SES.mentor_name || K.MENTOR;
+const mentorName = () => SES.mentor_name || K.MENTOR;
 const photoUrl = () => new URL(K.MENTOR_PHOTO, K.SITE_URL + "/").href;
 function flyerHTML(kind, reminder) {
   const c = copyOf(kind, reminder), m = mentorName();

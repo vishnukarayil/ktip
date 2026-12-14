@@ -8,7 +8,6 @@ window.KTIP = {
   SUPPORT_EMAIL: "vishnu@pathonotes.in",
   ORGANISER: "Dr Vishnu Karayil Thekkut Rajath",
   MENTOR: "Dr Krishna G",
-  MENTOR_PROMO: "Dr Krishna G",
   MENTOR_PHOTO: "assets/promo/mentor.jpg",
   CONTACT_NAME: "Dr Vishnu K R",
   CONTACT_PHONE: "+91 8848164249",
