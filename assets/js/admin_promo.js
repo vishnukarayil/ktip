@@ -8,10 +8,11 @@ async function loadContacts() {
   return data;
 }
 async function registeredEmails() {
-  const { data } = await sb.from("registrations").select("status, payment_status, profiles(email)").eq("session_id", SES.id);
-  const all = new Set(), paid = new Set(), unpaid = new Set();
-  (data || []).filter(r => r.status === "registered").forEach(r => { const e = (r.profiles?.email || "").toLowerCase(); all.add(e); (["paid", "waived"].includes(r.payment_status) ? paid : unpaid).add(e); });
-  return { all, paid, unpaid };
+  const { data } = await sb.from("registrations").select("status, payment_status, reg_type, profiles(email, full_name)").eq("session_id", SES.id);
+  const all = new Set(), paid = new Set(), unpaid = new Set(), paidLive = [];
+  (data || []).filter(r => r.status === "registered").forEach(r => { const e = (r.profiles?.email || "").toLowerCase(); all.add(e); (["paid", "waived"].includes(r.payment_status) ? paid : unpaid).add(e);
+    if (["paid", "waived"].includes(r.payment_status) && r.reg_type !== "recording" && e) paidLive.push({ email: e, full_name: r.profiles?.full_name || "" }); });
+  return { all, paid, unpaid, paidLive };
 }
 function segmentOf(contacts, name, reg) {
   const ok = contacts.filter(c => c.marketing_ok !== false && !c.unsubscribed_at);
@@ -112,9 +113,10 @@ function copyOf(kind, reminder) {
   const C = {
     new_session: { tag: "NEW SESSION", head: S.title, sub: S.subtitle || `${S.case_count} ${S.case_type} cases with expert discussion`, lines: [`Learn with ${mentorName()}, your mentor for every case`, `${S.case_count} digital slides to review at your own pace`, S.live_at ? `Live discussion with ${mentorName()} on ${fxt(S.live_at)}` : `Live discussion with ${mentorName()}`, "EQA style answer submission with a personal performance report", "Certificate for every delegate"], cta: "Register now", note: S.registration_closes ? `Registration closes ${fx(S.registration_closes)}` : "", subject: `${S.title} is open for registration`, intro: `We are happy to open registration for ${S.title}, mentored by ${mentorName()}.` },
     slides_out: { tag: "SLIDES ARE OUT", head: S.title, sub: "The digital slides have been released", lines: [`${S.case_count} cases are now available to registered delegates`, S.answers_deadline ? `Submit your diagnoses by ${fxt(S.answers_deadline)}` : "Submit your diagnoses on your delegate page", "Your EQA report follows once results are released"], cta: "Still time to register", note: S.registration_closes ? `Registration closes ${fx(S.registration_closes)}` : "", subject: `The slides for ${S.title} are out`, intro: `The digital slides for ${S.title} have been released.` },
-    last_day: { tag: reminder ? "PAYMENT REMINDER" : "LAST DAY TO REGISTER", head: S.title, sub: reminder ? "Your registration is waiting for payment" : "Registration closes soon", lines: reminder ? ["Pay using the details on your delegate page", "Enter your payment reference so that we can confirm quickly", "Payment status is updated every three days"] : [`${S.case_count} ${S.case_type} cases`, S.live_at ? `Live discussion on ${fxt(S.live_at)}` : "Live discussion with the mentor", "Certificate for every delegate"], cta: reminder ? "Open my dashboard" : "Register today", note: S.registration_closes ? `Closes ${fxt(S.registration_closes)}` : "", subject: reminder ? `A gentle reminder about your ${S.code} registration` : `Last day to register for ${S.title}`, intro: reminder ? `Your registration for ${S.title} is still awaiting payment.` : `Registration for ${S.title} closes soon.` }
+    last_day: { tag: reminder ? "PAYMENT REMINDER" : "LAST DAY TO REGISTER", head: S.title, sub: reminder ? "Your registration is waiting for payment" : "Registration closes soon", lines: reminder ? ["Pay using the details on your delegate page", "Enter your payment reference so that we can confirm quickly", "Payment status is updated every three days"] : [`${S.case_count} ${S.case_type} cases`, S.live_at ? `Live discussion on ${fxt(S.live_at)}` : "Live discussion with the mentor", "Certificate for every delegate"], cta: reminder ? "Open my dashboard" : "Register today", note: S.registration_closes ? `Closes ${fxt(S.registration_closes)}` : "", subject: reminder ? `A gentle reminder about your ${S.code} registration` : `Last day to register for ${S.title}`, intro: reminder ? `Your registration for ${S.title} is still awaiting payment.` : `Registration for ${S.title} closes soon.` },
+    zoom_link: { service: true, tag: "LIVE SESSION LINK", head: S.title, sub: "Your joining details for the live discussion", lines: [S.live_at ? `Live discussion with ${mentorName()} on ${fxt(S.live_at)} IST` : `Live discussion with ${mentorName()}`, ...String(S.zoom_details || "").split("\n").map(x => x.trim()).filter(Boolean), "Please join a few minutes early", "Your slides and answer sheet are on your delegate page"], cta: "Join on Zoom", href: S.zoom_url || "", note: "", subject: `Your Zoom link for ${S.title}`, intro: `Here are your joining details for the live discussion of ${S.title}, with ${mentorName()}.` }
   };
-  const c = C[kind]; c.fee = fee; c.eb = eb; return c;
+  const c = C[kind]; c.fee = c.service ? "" : fee; c.eb = c.service ? "" : eb; return c;
 }
 const mentorName = () => SES.mentor_name || K.MENTOR;
 const photoUrl = () => new URL(K.MENTOR_PHOTO, K.SITE_URL + "/").href;
@@ -142,33 +144,35 @@ function emailHTML(kind, reminder) {
 <div style="padding:24px 26px;border:1px solid #d9dee8;border-top:0">
 <table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:14px"><tr><td style="width:96px;vertical-align:middle"><img src="${esc(photoUrl())}" alt="${esc(m)}" width="88" height="88" style="width:88px;height:88px;border-radius:50%;object-fit:cover;display:block"></td>
 <td style="vertical-align:middle"><div style="font-size:11px;letter-spacing:.2em;color:#8a6d1f">YOUR MENTOR</div><div style="font-size:20px;font-weight:bold">${esc(m)}</div>${SES.mentor_role ? `<div style="font-size:13px;color:#5a6478;font-style:italic">${esc(SES.mentor_role)}</div>` : ""}</td></tr></table>
-<p>Dear {{firstname}},</p><p>${esc(c.intro)} ${esc(c.sub)}.</p><ul>${c.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
-<p><b>Fee:</b> ${esc(c.fee)}${c.eb ? `<br><b>${esc(c.eb)}</b>` : ""}${c.note ? `<br>${esc(c.note)}` : ""}</p>
-<p style="text-align:center;margin:26px 0"><a href="{{register_url}}" style="background:#1f2e4a;color:#fff;padding:12px 28px;text-decoration:none">${esc(c.cta)}</a></p>
+<p>Dear {{firstname}},</p><p>${esc(c.intro)}${c.service ? "" : " " + esc(c.sub) + "."}</p><ul>${c.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
+${c.service ? "" : `<p><b>Fee:</b> ${esc(c.fee)}${c.eb ? `<br><b>${esc(c.eb)}</b>` : ""}${c.note ? `<br>${esc(c.note)}` : ""}</p>`}
+<p style="text-align:center;margin:26px 0"><a href="${c.service ? esc(c.href) : "{{register_url}}"}" style="background:#1f2e4a;color:#fff;padding:12px 28px;text-decoration:none">${esc(c.cta)}</a></p>
 <p>Any questions? Please write to <a href="mailto:${esc(K.CONTACT_EMAIL)}">${esc(K.CONTACT_EMAIL)}</a> or WA ${esc(K.CONTACT_PHONE)}.</p>
 <p>With warm regards,<br>${esc(SES.evaluator_name || K.CONTACT_NAME)}<br>${esc(K.SITE_NAME)}</p></div>
-<p style="font-size:12px;color:#7a8499;text-align:center">You are receiving this because you attended or showed interest in our sessions. <a href="{{unsubscribe_url}}">Unsubscribe</a></p></div>`;
+<p style="font-size:12px;color:#7a8499;text-align:center">${c.service ? `You are receiving this because you are registered for ${esc(SES.title)}. Please do not forward the link.` : `You are receiving this because you attended or showed interest in our sessions. <a href="{{unsubscribe_url}}">Unsubscribe</a>`}</p></div>`;
 }
 function waText(kind, reminder) {
   const c = copyOf(kind, reminder);
-  return `*${c.tag}*\n${c.head}\nWith your mentor *${mentorName()}*\n\n${c.intro}\n${c.lines.map(l => "• " + l).join("\n")}\n\n${c.fee}${c.eb ? "\n" + c.eb : ""}${c.note ? "\n" + c.note : ""}\n\n${c.cta}: ${K.SITE_URL}\nQuestions? ${K.CONTACT_NAME}, ${K.CONTACT_PHONE}, ${K.CONTACT_EMAIL}`;
+  return `*${c.tag}*\n${c.head}\nWith your mentor *${mentorName()}*\n\n${c.intro}\n${c.lines.map(l => "• " + l).join("\n")}${c.fee ? "\n\n" + c.fee : ""}${c.eb ? "\n" + c.eb : ""}${c.note ? "\n" + c.note : ""}\n\n${c.cta}: ${c.service ? c.href : K.SITE_URL}\nQuestions? ${K.CONTACT_NAME}, ${K.CONTACT_PHONE}, ${K.CONTACT_EMAIL}`;
 }
 TABS.promo = async el => {
   const [contacts, reg] = await Promise.all([loadContacts(), registeredEmails()]);
   const recs = recommend(reg);
   el.innerHTML = `<div class="card"><h3>Suggested now</h3>${recs.map(r => `<div class="row" style="margin:6px 0"><span class="pill ok">${esc(copyOf(r.kind, r.reminder).tag)}</span><span>${esc(r.why)}</span><span class="muted">${segmentOf(contacts, r.seg, reg).length} recipients</span><button class="small" data-use="${r.kind}:${r.seg}:${r.reminder ? 1 : 0}">Use this</button></div>`).join("")}</div>
-  <div class="card noprint"><div class="row"><div><label>Message</label><select id="pk"><option value="new_session">New session</option><option value="slides_out">Slides are out</option><option value="last_day">Last day to register</option></select></div>
-    <div><label>Audience</label><select id="ps">${Object.entries(SEGMENTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
+  <div class="card noprint"><div class="row"><div><label>Message</label><select id="pk"><option value="new_session">New session</option><option value="slides_out">Slides are out</option><option value="last_day">Last day to register</option><option value="zoom_link">Zoom link for paid delegates</option></select></div>
+    <div><label>Audience</label><select id="ps">${Object.entries(SEGMENTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}<option value="paid_live">Paid delegates attending live (Zoom link only)</option></select></div>
     <div><label>&nbsp;</label><label style="margin:0"><input type="checkbox" id="pr"> Payment reminder wording</label></div></div>
     <div class="row" style="margin-top:12px"><button id="dlPng">Download WhatsApp flyer (PNG)</button><button class="alt" id="cpWa">Copy WhatsApp caption</button><button class="alt" id="cpHtml">Copy email HTML</button><button class="alt" id="dlHtml">Download email HTML</button><button class="alt" id="dlMM">Download mail merge Excel</button></div>
-    <p class="muted">Paste the email HTML into the Mailmeteor template (source view) and send from vishnu@pathonotes.in. Subject line is shown below.</p></div>
+    <p class="err" id="zw"></p><p class="muted">Paste the email HTML into the Mailmeteor template (source view) and send from vishnu@pathonotes.in. Subject line is shown below.</p></div>
   <div class="grid c2"><div><h3>WhatsApp flyer</h3><div id="fwrap" style="width:432px;height:540px;overflow:hidden;border:1px solid #d9dee8"><div id="fscale" style="transform:scale(.4);transform-origin:top left;width:1080px"></div></div><h3>WhatsApp caption</h3><textarea id="wa" rows="10" readonly></textarea></div>
   <div><h3>Email</h3><p><b>Subject:</b> <span id="subj"></span></p><div id="ep" style="border:1px solid #d9dee8;padding:8px;background:#fff"></div></div></div>`;
   const cur = () => ({ k: $("#pk").value, rem: $("#pr").checked && $("#pk").value === "last_day" });
-  const render = () => { const { k, rem } = cur(); $("#fscale").innerHTML = flyerHTML(k, rem); $("#wa").value = waText(k, rem); $("#ep").innerHTML = emailHTML(k, rem); $("#subj").textContent = copyOf(k, rem).subject; };
+  const render = () => { const { k, rem } = cur();
+    if (k === "zoom_link") $("#ps").value = "paid_live"; else if ($("#ps").value === "paid_live") $("#ps").value = "all_not_registered";
+    $("#dlPng").disabled = k === "zoom_link"; $("#zw").textContent = k === "zoom_link" ? (SES.zoom_url ? "This message contains the Zoom link. There is no flyer for it, because flyers are public. Send it only to the paid delegates audience." : "No Zoom link is saved for this session yet. Add it in the Session tab first.") : ""; $("#fscale").innerHTML = flyerHTML(k, rem); $("#wa").value = waText(k, rem); $("#ep").innerHTML = emailHTML(k, rem); $("#subj").textContent = copyOf(k, rem).subject; };
   ["pk", "ps", "pr"].forEach(i => $("#" + i).onchange = render); render();
   $$("[data-use]").forEach(b => b.onclick = () => { const [k, s, r] = b.dataset.use.split(":"); $("#pk").value = k; $("#ps").value = s; $("#pr").checked = r === "1"; render(); });
-  const n = () => segmentOf(contacts, $("#ps").value, reg).length;
+  const n = () => $("#ps").value === "paid_live" ? reg.paidLive.length : segmentOf(contacts, $("#ps").value, reg).length;
   $("#dlPng").onclick = async () => {
     const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-9999px;top:0"; host.innerHTML = flyerHTML(cur().k, cur().rem); document.body.appendChild(host);
     await Promise.all([...host.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
@@ -178,7 +182,13 @@ TABS.promo = async el => {
   $("#cpWa").onclick = async () => { await navigator.clipboard.writeText($("#wa").value); toast("Caption copied"); };
   $("#cpHtml").onclick = async () => { await navigator.clipboard.writeText(emailHTML(cur().k, cur().rem)); toast("Email HTML copied"); await logPromo(cur().k, "email_html", $("#ps").value, n()); };
   $("#dlHtml").onclick = () => download(`email_${SES.code}_${cur().k}.html`, `<!doctype html><meta charset="utf-8"><body>${emailHTML(cur().k, cur().rem)}</body>`, "text/html");
-  $("#dlMM").onclick = async () => { const list = segmentOf(contacts, $("#ps").value, reg); if (!list.length) return toast("Nobody in this audience", true); xlsxDownload(`mailmerge_${SES.code}_${$("#ps").value}.xlsx`, mergeRows(list), MERGE_COLS); await logPromo(cur().k, "mailmerge_csv", $("#ps").value, list.length); };
+  $("#dlMM").onclick = async () => {
+    if ($("#ps").value === "paid_live") {
+      if (!reg.paidLive.length) return toast("No paid live delegates yet", true);
+      const rows = reg.paidLive.map(d => ({ email: d.email, firstname: (d.full_name || "").replace(/^(dr\.?|prof\.?)\s+/i, "").split(" ")[0], fullname: d.full_name, session_title: SES.title, session_code: SES.code }));
+      xlsxDownload(`mailmerge_${SES.code}_paid_live.xlsx`, rows, ["email", "firstname", "fullname", "session_title", "session_code"]); return logPromo(cur().k, "mailmerge_csv", "paid_live", rows.length);
+    }
+    const list = segmentOf(contacts, $("#ps").value, reg); if (!list.length) return toast("Nobody in this audience", true); xlsxDownload(`mailmerge_${SES.code}_${$("#ps").value}.xlsx`, mergeRows(list), MERGE_COLS); await logPromo(cur().k, "mailmerge_csv", $("#ps").value, list.length); };
 };
 
 // ------------------------------------------------------------------ Logs
