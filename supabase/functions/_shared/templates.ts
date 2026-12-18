@@ -8,6 +8,10 @@ export const wrap = (title: string, body: string) => `<div style="font-family:Ge
 <div style="padding:22px 24px;border:1px solid #d9dee8;border-top:0">${body}
 <p>With warm regards,<br>Dr. Vishnu Karayil Thekkut Rajath<br>KTIP, powered by PathoNotes</p></div></div>`;
 const btn = (href: string, label: string) => `<p style="text-align:center;margin:24px 0"><a href="${href}" style="background:#1f2e4a;color:#fff;padding:12px 26px;text-decoration:none">${esc(label)}</a></p>`;
+const HELP = Deno.env.get("CONTACT_EMAIL") ?? "vishnu@pathonotes.in";
+const note = (t: string) => `<p style="font-size:13px;color:#5a6478">${t}</p>`;
+const cancelNote = note(`Changed your mind? If you have not paid yet, you can cancel from your dashboard at any time.`);
+const refundNote = note(`Need to cancel or ask for a refund? Please write to <a href="mailto:${HELP}">${HELP}</a> from your registered email address and include your payment reference.`);
 const hi = (n: string) => `<p>Dear ${esc(n)},</p>`;
 
 type D = Record<string, any>;
@@ -15,11 +19,11 @@ export const templates: Record<string, (d: D) => { subject: string; html: string
   registration_received: (d) => ({
     subject: `We received your registration for ${d.session.title}`,
     html: wrap("Registration received", hi(d.name) + `<p>Thank you for registering for <b>${esc(d.session.title)}</b>.${d.waitlist ? " The session is currently full, so you are on the waiting list. We will write to you if a place opens." : ` The amount due is <b>₹${Number(d.amount_due).toLocaleString("en-IN")}</b>${d.discount_label ? ` (${esc(d.discount_label)})` : ""}.`}</p>` +
-      (d.waitlist ? "" : `<p>Payment details are on your dashboard. Please pay and enter your payment reference there. We update payment status every three days, and you will get a confirmation email as soon as it is done.</p>`) + btn(`${SITE}/dashboard.html`, "Open my dashboard")),
+      (d.waitlist ? "" : `<p>Payment details are on your dashboard. Please pay and enter your payment reference there. We update payment status every three days, and you will get a confirmation email as soon as it is done.</p>`) + btn(`${SITE}/dashboard.html`, "Open my dashboard") + (d.waitlist ? "" : cancelNote)),
   }),
   payment_confirmed: (d) => ({
     subject: `Payment confirmed for ${d.session.title}`,
-    html: wrap("Payment confirmed", hi(d.name) + `<p>We have confirmed your payment for <b>${esc(d.session.title)}</b>. Thank you.</p><p>You will get an email when the digital slides are released. They will appear on your dashboard, where you can also type your diagnoses.</p>` + btn(`${SITE}/dashboard.html`, "Open my dashboard")),
+    html: wrap("Payment confirmed", hi(d.name) + `<p>We have confirmed your payment for <b>${esc(d.session.title)}</b>. Thank you.</p><p>You will get an email when the digital slides are released. They will appear on your dashboard, where you can also type your diagnoses.</p>` + btn(`${SITE}/dashboard.html`, "Open my dashboard") + refundNote),
   }),
   slides_released: (d) => ({
     subject: `The slides for ${d.session.title} are out`,
@@ -31,7 +35,7 @@ export const templates: Record<string, (d: D) => { subject: string; html: string
   }),
   payment_reminder: (d) => ({
     subject: `A reminder about your ${d.session.code} registration`,
-    html: wrap("Payment pending", hi(d.name) + `<p>Your registration for <b>${esc(d.session.title)}</b> is still awaiting payment of <b>₹${Number(d.amount_due).toLocaleString("en-IN")}</b>. If you have already paid, please enter your payment reference on your dashboard so we can match it quickly.</p>` + btn(`${SITE}/dashboard.html`, "Open my dashboard")),
+    html: wrap("Payment pending", hi(d.name) + `<p>Your registration for <b>${esc(d.session.title)}</b> is still awaiting payment of <b>₹${Number(d.amount_due).toLocaleString("en-IN")}</b>. If you have already paid, please enter your payment reference on your dashboard so we can match it quickly.</p>` + btn(`${SITE}/dashboard.html`, "Open my dashboard") + cancelNote),
   }),
   results_released: (d) => ({
     subject: `Your results for ${d.session.title}`,

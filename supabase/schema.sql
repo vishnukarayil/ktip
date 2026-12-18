@@ -262,7 +262,7 @@ create trigger audit_scores after insert or update on scores
 create or replace function guard_registration() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if is_admin() or current_setting('app.trusted', true) = '1' then return new; end if;
+  if is_admin() or current_setting('app.trusted', true) = '1' or coalesce(auth.role(), '') = 'service_role' then return new; end if;
   -- delegates may only change status to cancelled or fill their own payment reference
   new.payment_status := old.payment_status;
   new.paid_amount := old.paid_amount;
@@ -320,7 +320,16 @@ begin
   values (s.id, auth.uid(), p_reg_type, base - disc, label, st)
   on conflict (session_id, user_id) do nothing
   returning * into r;
-  if r.id is null then select * into r from registrations where session_id = s.id and user_id = auth.uid(); end if;
+  if r.id is null then
+    select * into r from registrations where session_id = s.id and user_id = auth.uid();
+    -- someone who cancelled before paying can register again at the current price
+    if r.status = 'cancelled' and r.payment_status = 'pending' then
+      perform set_config('app.trusted', '1', true);
+      update registrations set status = st, reg_type = p_reg_type, amount_due = base - disc, discount_label = label
+       where id = r.id returning * into r;
+      perform set_config('app.trusted', '0', true);
+    end if;
+  end if;
   return r;
 end $$;
 

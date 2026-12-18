@@ -108,6 +108,8 @@ async function renderSessions() {
   for (const r of mine) renderReg(r, byId[r.session_id]);
 }
 
+const refMsg = ref => ref ? `<div style="margin-top:10px;padding:10px 12px;background:#e9f6ee;border:1px solid #b7dfc2;border-radius:6px">&#10003; <b>Thank you. We have received your payment reference</b> (${esc(ref)}). We will confirm your payment within about three days and email you as soon as it is done. If you made a mistake, change the reference above and save it again.</div>` : "";
+
 async function renderReg(r, s) {
   const el = $("#reg-" + r.id);
   const paid = ["paid", "waived"].includes(r.payment_status);
@@ -131,7 +133,10 @@ async function renderReg(r, s) {
     ${r.status === "waitlist" ? '<div class="hint">The session is full. We will contact you if a place opens.</div>' : ""}
     ${r.status === "registered" && r.payment_status === "pending" ? `<div class="hint"><b>How to pay</b><br>${esc(pay || "Payment instructions will be shared by email.").replace(/\n/g, "<br>")}
       <p style="margin:8px 0 4px">After paying, enter your payment reference (UTR or transaction ID). Payment status is updated every three days.</p>
-      <div class="row"><input id="utr-${r.id}" placeholder="Payment reference" value="${esc(r.delegate_payment_ref)}" style="max-width:320px"><button class="small" data-utr="${r.id}">Save reference</button></div></div>` : ""}
+      <div class="row"><input id="utr-${r.id}" placeholder="Payment reference" value="${esc(r.delegate_payment_ref)}" style="max-width:320px"><button class="small" data-utr="${r.id}">Save reference</button></div><div id="utrmsg-${r.id}">${refMsg(r.delegate_payment_ref)}</div></div>` : ""}
+    ${["registered", "waitlist"].includes(r.status) && r.payment_status === "pending" ? `<p><button class="small alt" data-cancel="${r.id}">Cancel my registration</button> <span class="muted">You can cancel any time before paying.</span></p>` : ""}
+    ${r.status === "cancelled" && r.payment_status === "pending" && s.status === "open" && (!s.registration_closes || new Date(s.registration_closes) > new Date()) ? `<p><button class="small" data-rereg="${r.id}">Register again</button> <span class="muted">You cancelled this registration.</span></p>` : ""}
+    ${paid ? `<p class="muted" style="font-size:.9em">Need to cancel or ask for a refund? Please write to <a href="mailto:${esc(K.CONTACT_EMAIL)}">${esc(K.CONTACT_EMAIL)}</a> from your registered email address, with your payment reference.</p>` : ""}
     ${liveBlock}
     <h3>Slides</h3><div id="sl-${r.id}">${
       !paid ? '<p class="muted">Slides unlock once your payment is confirmed.</p>'
@@ -140,8 +145,30 @@ async function renderReg(r, s) {
     <div id="an-${r.id}"></div><div id="rs-${r.id}"></div><div id="tk-${r.id}"></div>`;
   $$("[data-utr]", el).forEach(b => b.onclick = async () => {
     const v = $("#utr-" + r.id).value.trim();
+    if (!v) return toast("Please type your payment reference first", true);
+    b.disabled = true;
     const { error } = await sb.from("registrations").update({ delegate_payment_ref: v }).eq("id", r.id);
-    error ? fail(error) : toast("Reference saved");
+    b.disabled = false;
+    if (error) return fail(error);
+    r.delegate_payment_ref = v;
+    $("#utrmsg-" + r.id).innerHTML = refMsg(v);
+    toast("Payment reference saved. Thank you.");
+  });
+  $$("[data-cancel]", el).forEach(b => b.onclick = async () => {
+    if (!confirm(`Cancel your registration for ${s.title}? You can register again later while registration is open.`)) return;
+    b.disabled = true;
+    const { error } = await sb.from("registrations").update({ status: "cancelled" }).eq("id", r.id);
+    if (error) { b.disabled = false; return fail(error); }
+    toast("Your registration has been cancelled.");
+    renderSessions();
+  });
+  $$("[data-rereg]", el).forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const { data, error } = await sb.rpc("register_for_session", { p_session: s.id, p_reg_type: r.reg_type || "live" });
+    if (error) { b.disabled = false; return fail(error); }
+    toast(data.status === "waitlist" ? "You are on the waitlist" : "Registered again. See the payment instructions below.");
+    sendMail("registration_received", { registration_id: data.id });
+    renderSessions();
   });
   if (paid && released && r.status === "registered") renderAnswers(r, s);
   renderResults(r, s);
